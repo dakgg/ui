@@ -1,0 +1,6 @@
+{
+    "name": "ViewTest.ScrollerRunner.Editor",
+    "references": ["UnityEditor.TestRunner", "UnityEngine.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

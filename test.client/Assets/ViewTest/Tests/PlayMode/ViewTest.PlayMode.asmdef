@@ -3,6 +3,7 @@
     "rootNamespace": "ViewTest.Tests",
     "references": [
         "UnityEngine.TestRunner",
+        "UnityEngine.UI",
         "UnityEditor.TestRunner",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
