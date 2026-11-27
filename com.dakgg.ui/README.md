@@ -1,10 +1,10 @@
-# ViewSystem UI Framework
+# dakgg-ui-kit
 
 A view/UI management framework for Unity (uGUI). It provides a stack-based view
 manager with focus and input control, layered canvases, back-button handling,
 and Addressables-based loading.
 
-> Package name: `com.dakgg.ui` · Namespace: `Dakgg.UI` · Assembly: `Dakgg.UI`
+> Version: `0.4.0` · Package name: `com.dakgg.ui` · Namespace: `Dakgg.UI` · Assembly: `Dakgg.UI`
 
 ## Features
 
@@ -33,6 +33,8 @@ and Addressables-based loading.
 - **UI animation** — `UIAnimation` samples legacy `AnimationClip`s manually
   (timescale-independent) and dispatches animation events by reflection;
   `AnimationSet` pairs fold/unfold clips for open/close.
+- **Reusable scrolling** — `ReuseScroller<TData, TCell>` reuses cells for horizontal
+  and vertical lists/grids, with four start corners, selection, focus, and long-press events.
 
 ## Installation (UPM)
 
@@ -49,7 +51,7 @@ Add the package to your project's `Packages/manifest.json`:
 Or in the Unity Editor: **Window → Package Manager → + → Add package from git URL…**
 and enter `https://github.com/dakgg/ui.git?path=/com.dakgg.ui`.
 
-To pin a version, append a tag: `...ui.git?path=/com.dakgg.ui#0.1.0`.
+To pin a published version, append its tag (for example, `...ui.git?path=/com.dakgg.ui#0.4.0` once that tag is published).
 
 ### Requirements
 
@@ -85,12 +87,34 @@ await req;
 if (req.TryGetResult(out var ok) && ok) { /* confirmed */ }
 ```
 
+### UIAnimation clips
+
+**Set `AnimationClip.legacy = true` for every clip assigned to `UIAnimation`,
+including `AnimationToPlay`, `EditingClips`, and clips used by a view's `AnimationSet`.**
+For clips created in code:
+
+```csharp
+var clip = new AnimationClip { legacy = true };
+```
+
+This is required for the editor editing and preview workflow: `UIAnimation`
+creates a temporary legacy `Animation` component and registers the clips with
+`AnimationUtility.SetAnimationClips`. That component accepts only Legacy clips,
+and `UIAnimation.CollectClips()` explicitly excludes clips with `legacy = false`.
+Without this setting, the clip is omitted from the Animation window's clip list
+for that component, so it cannot be selected there for editing and preview.
+
+Runtime playback uses `AnimationClip.SampleAnimation` directly and can sample
+non-Legacy clips, but use `legacy = true` so editor authoring and runtime playback
+share the same clips. An Animator Controller is not required by `UIAnimation`.
+
 ## Layout
 
 ```
 Runtime/Core/    Dakgg.UI         — ViewManager, ViewBase, ModalView, PageView,
                                     ViewLayer, ViewRequest, OverlayView, …
 Runtime/Utils/                    — BundleUtility, UIAnimation, UIVisiblity, …
+Runtime/ReuseScroller/            — ReuseScroller, ReuseCell, cell event interfaces
 Editor/          Dakgg.UI.Editor  — editor-only assembly
 Editor/AddressablePacker/         — Addressables editor tooling (see below)
 ```

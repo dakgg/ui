@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-27
+
+### Added
+- `ReuseScroller<TData, TCell>`, `ReuseCell<TData>`, and cell creation, click, long-press, and selection hooks in the `Dakgg.UI` namespace.
+- 43 Play Mode tests in `test.client` covering scroller layouts, cell reuse, list updates, focus, clicks, and scroll forwarding; all pass.
+- UIAnimation usage instructions requiring `AnimationClip.legacy = true` for editor editing and preview, with an explanation of the temporary legacy `Animation` component.
+
+### Changed
+- Renamed the package display name and documentation title to `dakgg-ui-kit`.
+
+### Fixed
+- Scroller bottom-corner padding, normalized visible coordinates, and grid-aware `RefreshCell` positioning.
+- Smooth focus direction and interpolation origin, focus bounds, and division by zero when content matches the viewport.
+- Long-press release triggering an additional ordinary click.
+
+### Removed
+- Custom `ICellDrag*` handlers and drop-destination interfaces; cell drag events forward to the underlying `ScrollRect`.
+
 ## [0.3.0] - 2026-11-27
 
 ### Changed

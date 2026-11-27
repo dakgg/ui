@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Unity UPM package — `com.dakgg.ui`, display name "ViewSystem UI Framework". A
+A Unity UPM package — `com.dakgg.ui`, display name "dakgg-ui-kit". A
 stack-based view/UI manager for uGUI with focus & input control, layered
 canvases, back-button handling, and Addressables-driven loading.
 

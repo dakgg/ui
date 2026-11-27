@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This git repo holds a Unity UPM package plus a Unity project used to test it:
 
-- `com.dakgg.ui/` — the package (`com.dakgg.ui`, "ViewSystem UI Framework"). All source, `package.json`, README and CHANGELOG live here. **Read `com.dakgg.ui/CLAUDE.md` for the architecture** (ViewManager, layer stack, Addressables loading, focus/input refresh).
+- `com.dakgg.ui/` — the package (`com.dakgg.ui`, "dakgg-ui-kit"). All source, `package.json`, README and CHANGELOG live here. **Read `com.dakgg.ui/CLAUDE.md` for the architecture** (ViewManager, layer stack, Addressables loading, focus/input refresh).
 - `test.client/` — Unity project (URP, Input System, Addressables) that consumes the package through `"com.dakgg.ui": "file:../../com.dakgg.ui"` in `Packages/manifest.json`. Test scenes/views are in `Assets/ViewTest`. Currently untracked in git; its `Library/`, `Temp/`, `Logs/`, generated `*.csproj`/`*.sln` must not be committed.
 
 Because `package.json` is not at the repo root, git-URL installs must use `https://github.com/dakgg/ui.git?path=/com.dakgg.ui` (append `#<tag>` to pin a version).

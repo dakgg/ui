@@ -15,6 +15,10 @@ Thumbs.db
 *.sln
 *.user
 
+# Local Unity editor settings and layout
+/test.client/ProjectSettings/EditorSettings.asset
+/test.client/UserSettings/Layouts/default-6000.dwlt
+
 # Build / temp output (in case the package is opened inside a project)
 Library/
 Temp/
