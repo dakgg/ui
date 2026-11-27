@@ -5,7 +5,7 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.UI;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     /// <summary>
     /// base class of all view

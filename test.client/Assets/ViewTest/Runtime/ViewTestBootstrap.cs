@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
-using ViewSystem;
+using Dakgg.UI;
 
 namespace ViewTest
 {

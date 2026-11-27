@@ -2,95 +2,98 @@ using UnityEngine;
 using System.Threading.Tasks;
 using System.Collections;
 
-public static class TaskExtension
+namespace Dakgg.UI
 {
-    public static async void Forget(this Awaitable awaitable)
+    public static class TaskExtension
     {
-        try
+        public static async void Forget(this Awaitable awaitable)
         {
-            await awaitable;
+            try
+            {
+                await awaitable;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
-        catch (System.Exception e)
-        {
-            Debug.LogException(e);
-        }
-    }
     
-    public static async void Forget(this Task task)
-    {
-        try
+        public static async void Forget(this Task task)
         {
-            await task;
+            try
+            {
+                await task;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
-        catch (System.Exception e)
-        {
-            Debug.LogException(e);
-        }
-    }
 
-    public static async void Forget(this ValueTask task)
-    {
-        try
+        public static async void Forget(this ValueTask task)
         {
-            await task;
+            try
+            {
+                await task;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
-        catch (System.Exception e)
-        {
-            Debug.LogException(e);
-        }
-    }
     
-    public static bool IsCompletedSuccessfully(this Task task)
-    {
-        return task.IsCompleted && !(task.IsCanceled || task.IsFaulted);
-    }
-
-    public static bool TryGetResult<T>(this Task<T> task, out T result)
-    {
-        if(task.IsCompletedSuccessfully())
+        public static bool IsCompletedSuccessfully(this Task task)
         {
-            result = task.Result;
-            return true;
+            return task.IsCompleted && !(task.IsCanceled || task.IsFaulted);
         }
-        else
+
+        public static bool TryGetResult<T>(this Task<T> task, out T result)
         {
-            result = default;
-            return false;
+            if(task.IsCompletedSuccessfully())
+            {
+                result = task.Result;
+                return true;
+            }
+            else
+            {
+                result = default;
+                return false;
+            }
         }
-    }
 
-    private class TaskHelper : MonoBehaviour {}
-    private static TaskHelper s_Helper;
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void InitializeInRuntime()
-    {
-        s_Helper = new GameObject("_TaskHelper").AddComponent<TaskHelper>();
-        Object.DontDestroyOnLoad(s_Helper.gameObject);
-    }
-
-    public static Task ToTask(this Coroutine coroutine)
-    {
-        var tcs = new TaskCompletionSource<bool>();
-        s_Helper.StartCoroutine(_CoWaitForDone());
-        return tcs.Task;
-
-        IEnumerator _CoWaitForDone()
+        private class TaskHelper : MonoBehaviour {}
+        private static TaskHelper s_Helper;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void InitializeInRuntime()
         {
-            yield return coroutine;
-            tcs.SetResult(true);
+            s_Helper = new GameObject("_TaskHelper").AddComponent<TaskHelper>();
+            Object.DontDestroyOnLoad(s_Helper.gameObject);
         }
-    }
 
-    public static Coroutine ToCoroutine(this Task task)
-    {
-        return s_Helper.StartCoroutine(_CoWaitForDone());
-
-        IEnumerator _CoWaitForDone()
+        public static Task ToTask(this Coroutine coroutine)
         {
-            while(!task.IsCompleted) yield return null;
-            if(task.IsCanceled) Debug.LogException(new System.OperationCanceledException("Task has been cancelled"));
-            if(task.IsFaulted) Debug.LogException(task.Exception);
-        }
-    }
+            var tcs = new TaskCompletionSource<bool>();
+            s_Helper.StartCoroutine(_CoWaitForDone());
+            return tcs.Task;
 
+            IEnumerator _CoWaitForDone()
+            {
+                yield return coroutine;
+                tcs.SetResult(true);
+            }
+        }
+
+        public static Coroutine ToCoroutine(this Task task)
+        {
+            return s_Helper.StartCoroutine(_CoWaitForDone());
+
+            IEnumerator _CoWaitForDone()
+            {
+                while(!task.IsCompleted) yield return null;
+                if(task.IsCanceled) Debug.LogException(new System.OperationCanceledException("Task has been cancelled"));
+                if(task.IsFaulted) Debug.LogException(task.Exception);
+            }
+        }
+
+    }
 }

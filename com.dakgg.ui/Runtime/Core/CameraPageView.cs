@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     public interface IViewCamera
     {

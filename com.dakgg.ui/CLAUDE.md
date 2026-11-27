@@ -9,8 +9,9 @@ stack-based view/UI manager for uGUI with focus & input control, layered
 canvases, back-button handling, and Addressables-driven loading.
 
 - **Assembly**: `Dakgg.UI` (runtime), `Dakgg.UI.Editor` (editor-only).
-- **Namespace**: `ViewSystem` (note: not `Dakgg.*`). Some utility classes
-  (`BundleUtility`, `UIAnimation`, `ExecutionOrder`) are in the global namespace.
+- **Namespace**: `Dakgg.UI` for runtime (`Core/` and `Utils/`), `Dakgg.UI.Editor` for
+  editor code, `Dakgg.UI.Editor.AddressablePacker` for the Addressables tooling.
+  Namespaces mirror the assembly names; no types live in the global namespace.
 - **Layout**: `Runtime/Core/` (view system), `Runtime/Utils/` (loading,
   animation, visibility helpers), `Editor/`.
 
@@ -110,6 +111,27 @@ delayed so safe-area updates settle).
 - `UIVisiblity` (`Utils/UIVisiblity.cs`) drives `IViewUpdateListener` /
   `IViewVisibleListener` based on whether the parent canvas is enabled — i.e.
   "update only while visible".
+
+## Addressable Packer (`Editor/AddressablePacker/`)
+
+Editor-only Addressables tooling merged in from the former
+`com.dakgg.addressable-packer` package; it compiles into `Dakgg.UI.Editor`
+(which therefore references `Unity.Addressables(.Editor)` and
+`Unity.ScriptableBuildPipeline(.Editor)`). All of it lives in the `Dakgg.UI.Editor.AddressablePacker` namespace.
+
+- `DirectoryBaseGroupSchema` ("Auto Asset Directory") — a group owns a
+  directory (`DirectoryPath`, `Recursive`, `Extensions`).
+- `DirectoryBaseGroupSchemaAssetPostprocessor.cs` — menu items under
+  `Addressable Packer/` (`RebuildAll()`, `ResolveDuplicates()`) plus
+  `CONTEXT/AddressableAssetSettings` entries. Despite the name it is not yet driven
+  by an import callback; re-sync is manual via the menu.
+- Address = path relative to the owning directory, no extension, suffixed
+  `@{GroupName}`; label `${GroupName}`; deepest directory wins. `RebuildAll()` only
+  clears entries of directory-schema groups.
+- `CheckBundleDupeDependenciesV2` (extends `BundleRuleBase`, used by
+  `ResolveDuplicates()`) and `CheckBundleDupeDependenciesMultiIsolatedGroups`
+  (Analyze window only) are registered via `[InitializeOnLoad]`. Both depend on
+  Addressables internals pinned at `1.19.19` — re-validate when bumping.
 
 ## Gotchas
 

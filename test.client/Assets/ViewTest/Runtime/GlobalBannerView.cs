@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using ViewSystem;
+using Dakgg.UI;
 
 namespace ViewTest
 {

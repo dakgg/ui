@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     /// <summary>
     /// base class of static view

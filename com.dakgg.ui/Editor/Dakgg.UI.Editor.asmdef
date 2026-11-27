@@ -1,8 +1,12 @@
 {
     "name": "Dakgg.UI.Editor",
-    "rootNamespace": "ViewSystem.Editor",
+    "rootNamespace": "Dakgg.UI.Editor",
     "references": [
-        "Dakgg.UI"
+        "Dakgg.UI",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor",
+        "Unity.ScriptableBuildPipeline",
+        "Unity.ScriptableBuildPipeline.Editor"
     ],
     "includePlatforms": [
         "Editor"

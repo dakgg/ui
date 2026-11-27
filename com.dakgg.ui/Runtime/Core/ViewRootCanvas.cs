@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     [DefaultExecutionOrder(-1000)]
     public class ViewRootCanvas : MonoBehaviour

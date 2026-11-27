@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     public class ViewLayer
     {

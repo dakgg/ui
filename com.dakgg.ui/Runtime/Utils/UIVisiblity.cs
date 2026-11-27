@@ -2,7 +2,7 @@
 using UnityEngine;
 
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     /// <summary>
     /// Update Only when visible on canvas

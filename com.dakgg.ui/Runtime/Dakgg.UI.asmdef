@@ -1,6 +1,6 @@
 {
     "name": "Dakgg.UI",
-    "rootNamespace": "ViewSystem",
+    "rootNamespace": "Dakgg.UI",
     "references": [
         "Unity.Addressables",
         "Unity.ResourceManager",

@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     /// <summary>
     /// after view has been added, and initially focused, replacement of Start()

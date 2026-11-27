@@ -2,7 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     public abstract class ViewRequestBase : CustomYieldInstruction, IAwaiterBase
     {

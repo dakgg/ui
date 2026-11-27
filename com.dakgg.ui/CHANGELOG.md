@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-27
+
+### Changed
+- **Breaking:** namespaces unified under `Dakgg.UI` (was `ViewSystem`; `UIAnimation`, `BundleUtility`, `ExecutionOrder`, `TaskExtension` moved from the global namespace into `Dakgg.UI`). Consumers must replace `using ViewSystem;` with `using Dakgg.UI;`.
+
+### Added
+- Merged the former `com.dakgg.addressable-packer` package into this package's `Editor/AddressablePacker/` folder (assembly `Dakgg.UI.Editor`): `DirectoryBaseGroupSchema` ("Auto Asset Directory"), `Addressable Packer/...` menu items, and the `CheckBundleDupeDependenciesV2` / `CheckBundleDupeDependenciesMultiIsolatedGroups` Analyze rules.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added

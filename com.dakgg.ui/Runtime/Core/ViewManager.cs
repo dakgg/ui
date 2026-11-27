@@ -8,7 +8,7 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-namespace ViewSystem
+namespace Dakgg.UI
 {
     public class ViewManager : MonoBehaviour, IViewLayerListener
     {

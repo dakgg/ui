@@ -4,7 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
-using ViewSystem;
+using Dakgg.UI;
 
 namespace ViewTest.Tests
 {
