@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: ViewTest
+  m_EditorClassIdentifier: 
+  m_GroupName: ViewTest
+  m_GUID: 329aa89c559684ed69a0eb663d8799b2
+  m_SerializeEntries:
+  - m_GUID: 707f7e4b18bb941faba8febf9564bba0
+    m_Address: PageAView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7809750fde5684c0c98aab6b7d590b29
+    m_Address: SpecialPopupView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7fe3b55798f8045dcb9c78bedb89e5d7
+    m_Address: InfoModalView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8b8ec179dcbe643eca4ded784ba02dda
+    m_Address: CameraTestPageView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 940405a4e8c4347a0aabba903df66b5a
+    m_Address: ConfirmModalView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 950a1d05e41c845af9ca27c08562636c
+    m_Address: HomeView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ae9569a7bdc474968b460492ce0e1998
+    m_Address: PageBView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c37f6922064ce40aab261b62922bba7d
+    m_Address: PageCView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d04f99c9793cd44d697c8fcd09fb3d0b
+    m_Address: GlobalBannerView@View
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 33e9a654978564ca3acf666c1f1150a6, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 462cf2caf57fb47abbdf2b6b92af91bc, type: 2}
+    - {fileID: 11400000, guid: ef20676556a5944e6a341ba7458b3815, type: 2}

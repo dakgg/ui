@@ -1,0 +1,12 @@
+{
+    "name": "ViewTest.Runtime",
+    "rootNamespace": "ViewTest",
+    "references": [
+        "Dakgg.UI",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true
+}

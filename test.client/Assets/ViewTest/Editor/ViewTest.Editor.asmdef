@@ -1,0 +1,16 @@
+{
+    "name": "ViewTest.Editor",
+    "rootNamespace": "ViewTest.Editor",
+    "references": [
+        "ViewTest.Runtime",
+        "Dakgg.UI",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}
