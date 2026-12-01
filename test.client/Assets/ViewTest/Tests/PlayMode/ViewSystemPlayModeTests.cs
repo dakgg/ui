@@ -289,25 +289,6 @@ namespace ViewTest.Tests
         }
 
         [UnityTest]
-        public IEnumerator UIAnimation_AnimationSet_FoldThenUnfold([Values(typeof(PageAView), typeof(PageCView))] System.Type viewType)
-        {
-            yield return m_Manager.Clear();
-            var req = OpenAnimated(viewType);
-            yield return WaitOpen(req);
-            var page = (PageView)req.View;
-            var group = page.GetComponent<CanvasGroup>();
-            yield return WaitUntilOrFail(() => Mathf.Approximately(group.alpha, 1f), "initial unfold");
-
-            page.PlayOpenAnimationSet(false); // fold clip
-            yield return WaitUntilOrFail(() => Mathf.Approximately(group.alpha, 0f), "fold finishing at alpha 0");
-            Assert.AreEqual(0.9f, page.transform.localScale.x, 0.001f);
-
-            page.PlayOpenAnimationSet(true); // unfold clip
-            yield return WaitUntilOrFail(() => Mathf.Approximately(group.alpha, 1f), "unfold finishing at alpha 1");
-            Assert.AreEqual(1f, page.transform.localScale.x, 0.001f);
-        }
-
-        [UnityTest]
         public IEnumerator UIAnimation_ReopeningCachedView_ReplaysUnfold([Values(typeof(PageAView), typeof(PageCView))] System.Type viewType)
         {
             var first = OpenAnimated(viewType);

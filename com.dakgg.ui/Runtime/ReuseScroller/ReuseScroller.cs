@@ -49,6 +49,8 @@ namespace Dakgg.UI
         [SerializeField] protected RectOffset m_ContentPadding;
         [SerializeField] bool m_SortTransform;
         [SerializeField] bool m_ResizeElement;
+        [SerializeField, Tooltip("Center each line on the cross axis (e.g. horizontally for a vertical scroller) when it is smaller than the viewport.")]
+        bool m_CenterAlign;
 
         RectTransform m_ContentRectTransform;
         public RectTransform ContentRectTransform => m_ContentRectTransform;
@@ -57,6 +59,17 @@ namespace Dakgg.UI
         public override Vector2 DefaultCellSize => m_DefaultCellSize;
         public override Vector2 Spacing => m_Spacing;
         public override RectOffset ContentPadding => m_ContentPadding;
+
+        public bool CenterAlign
+        {
+            get => m_CenterAlign;
+            set
+            {
+                if (m_CenterAlign == value) return;
+                m_CenterAlign = value;
+                if (m_HasInit) UpdateCells();
+            }
+        }
 
         protected RectTransform m_RectTransform;
         ScrollRect m_ScrollRect;
@@ -245,7 +258,7 @@ namespace Dakgg.UI
                 var lineSize = m_CellCountPerLine * m_DefaultCellSize.x + (m_CellCountPerLine > 1 ? (m_CellCountPerLine - 1) * m_Spacing.x : 0) + m_ContentPadding.horizontal;
                 var contentSize = lineCount * m_DefaultCellSize.y + (lineCount > 1 ? (lineCount - 1) * m_Spacing.y : 0) + m_ContentPadding.vertical;
 
-                sizeDelta.x = lineSize;
+                sizeDelta.x = m_CenterAlign ? Mathf.Max(lineSize, ViewportCrossLength) : lineSize;
                 sizeDelta.y = contentSize;
             }
             else
@@ -254,7 +267,7 @@ namespace Dakgg.UI
                 var contentSize = lineCount * m_DefaultCellSize.x + (lineCount > 1 ? (lineCount - 1) * m_Spacing.x : 0) + m_ContentPadding.horizontal;
 
                 sizeDelta.x = contentSize;
-                sizeDelta.y = lineSize;
+                sizeDelta.y = m_CenterAlign ? Mathf.Max(lineSize, ViewportCrossLength) : lineSize;
             }
 
             m_ScrollRect.content.sizeDelta = sizeDelta;
@@ -677,8 +690,28 @@ namespace Dakgg.UI
             return Mathf.Clamp01((LinePosition(dataIndex) + cellLength * 0.5f - ViewportLength * 0.5f) / scrollLength);
         }
 
+        float ViewportCrossLength => m_ScrollRect.viewport != null
+            ? (m_ScrollDirection == Direction.Horizontal ? m_ScrollRect.viewport.rect.height : m_ScrollRect.viewport.rect.width)
+            : 0f;
+
+        //extra offset on the cross axis (from the start edge) that centers a line within the viewport
+        float CrossAxisOffset
+        {
+            get
+            {
+                if (!m_CenterAlign) return 0f;
+                var horizontal = m_ScrollDirection == Direction.Horizontal;
+                var cell = horizontal ? m_DefaultCellSize.y : m_DefaultCellSize.x;
+                var space = horizontal ? m_Spacing.y : m_Spacing.x;
+                var padding = horizontal ? m_ContentPadding.vertical : m_ContentPadding.horizontal;
+                var inner = m_CellCountPerLine * cell + (m_CellCountPerLine - 1) * space;
+                return Mathf.Max(0f, (ViewportCrossLength - padding - inner) * 0.5f);
+            }
+        }
+
         void SetNodePosition(TCell node, int positionIndex)
         {
+            var crossOffset = CrossAxisOffset;
             var lineIndex = Mathf.FloorToInt(positionIndex / m_CellCountPerLine);
             var inLineIndex = positionIndex % m_CellCountPerLine;
             switch (m_StartPoint)
@@ -687,12 +720,12 @@ namespace Dakgg.UI
                     if (m_ScrollDirection == Direction.Horizontal)
                     {
                         var xPoint = m_ContentPadding.left + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.top + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y);
+                        var yPoint = m_ContentPadding.top + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
                         node.SetPosition(m_StartPoint, new Vector2(xPoint, -yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.left + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x);
+                        var xPoint = m_ContentPadding.left + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
                         var yPoint = m_ContentPadding.top + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
                         node.SetPosition(m_StartPoint, new Vector2(xPoint, -yPoint));
                     }
@@ -701,12 +734,12 @@ namespace Dakgg.UI
                     if (m_ScrollDirection == Direction.Horizontal)
                     {
                         var xPoint = m_ContentPadding.right + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.top + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y);
+                        var yPoint = m_ContentPadding.top + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
                         node.SetPosition(m_StartPoint, new Vector2(-xPoint, -yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.right + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x);
+                        var xPoint = m_ContentPadding.right + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
                         var yPoint = m_ContentPadding.top + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
                         node.SetPosition(m_StartPoint, new Vector2(-xPoint, -yPoint));
                     }
@@ -715,12 +748,12 @@ namespace Dakgg.UI
                     if (m_ScrollDirection == Direction.Horizontal)
                     {
                         var xPoint = m_ContentPadding.left + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.bottom + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y);
+                        var yPoint = m_ContentPadding.bottom + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
                         node.SetPosition(m_StartPoint, new Vector2(xPoint, yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.left + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x);
+                        var xPoint = m_ContentPadding.left + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
                         var yPoint = m_ContentPadding.bottom + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
                         node.SetPosition(m_StartPoint, new Vector2(xPoint, yPoint));
                     }
@@ -729,12 +762,12 @@ namespace Dakgg.UI
                     if (m_ScrollDirection == Direction.Horizontal)
                     {
                         var xPoint = m_ContentPadding.right + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.bottom + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y);
+                        var yPoint = m_ContentPadding.bottom + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
                         node.SetPosition(m_StartPoint, new Vector2(-xPoint, yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.right + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x);
+                        var xPoint = m_ContentPadding.right + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
                         var yPoint = m_ContentPadding.bottom + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
                         node.SetPosition(m_StartPoint, new Vector2(-xPoint, yPoint));
                     }

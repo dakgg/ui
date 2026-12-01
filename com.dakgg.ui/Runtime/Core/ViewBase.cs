@@ -225,8 +225,6 @@ namespace Dakgg.UI
 
     public class PageView : ViewBase
     {
-        [SerializeField] List<AnimationSet> m_OpenAnimationSets;
-
         public override ViewPropertyParams GetViewProperty()
         {
             return new ViewPropertyParams()
@@ -235,20 +233,6 @@ namespace Dakgg.UI
                 LayerType = ViewLayer.Type.Default,
                 HideBehindViews = true,
             };
-        }
-
-        public void PlayOpenAnimationSet(bool isOpen = true)
-        {
-            foreach (var animSet in m_OpenAnimationSets)
-            {
-                if(animSet.Animation == null)
-                {
-                    Debug.LogWarning("AnimationSet animation is null");
-                    continue;
-                } 
-                if (!animSet.Animation.GetComponentInParent<UIAnimation>(true).isActiveAndEnabled) continue;
-                StartCoroutine(animSet.CoPlayAnimation(isOpen));
-            }
         }
     }
 

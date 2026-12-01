@@ -104,12 +104,6 @@ namespace ViewTest.Editor
 
             var so = new SerializedObject(page);
             so.FindProperty("m_FoldClip").objectReferenceValue = fold;
-            var sets = so.FindProperty("m_OpenAnimationSets");
-            sets.arraySize = 1;
-            var set = sets.GetArrayElementAtIndex(0);
-            set.FindPropertyRelative("Animation").objectReferenceValue = anim;
-            set.FindPropertyRelative("FoldAnimationClip").objectReferenceValue = fold;
-            set.FindPropertyRelative("UnfoldAnimationClip").objectReferenceValue = unfold;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

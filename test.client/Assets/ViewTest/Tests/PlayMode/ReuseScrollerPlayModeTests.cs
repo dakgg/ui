@@ -57,7 +57,7 @@ namespace ViewTest.Tests
         }
 
         ScrollerTestView Create(StartPoint point = StartPoint.TopLeft, Direction direction = Direction.Vertical,
-            int count = 100, int perLine = 1, RectOffset padding = null, float spacing = 20)
+            int count = 100, int perLine = 1, RectOffset padding = null, float spacing = 20, bool center = false)
         {
             var root = new GameObject("Scroller test canvas", typeof(RectTransform), typeof(Canvas));
             m_Roots.Add(root);
@@ -86,6 +86,7 @@ namespace ViewTest.Tests
             Field(scroller, "m_CellCountPerLine", perLine);
             Field(scroller, "m_ContentPadding", padding ?? new RectOffset());
             Field(scroller, "m_Spacing", new Vector2(spacing, spacing));
+            Field(scroller, "m_CenterAlign", center);
             scroller.CellData = Enumerable.Range(0, count).ToList();
             root.SetActive(true);
             Canvas.ForceUpdateCanvases();
@@ -113,6 +114,50 @@ namespace ViewTest.Tests
             var top = point == StartPoint.TopLeft || point == StartPoint.TopRight;
             Assert.That(right ? -cell.Right : cell.Left, Is.EqualTo(right ? 30 : 10).Within(.01f), "horizontal padding");
             Assert.That(top ? -cell.Top : cell.Bottom, Is.EqualTo(top ? 20 : 40).Within(.01f), "vertical padding");
+        }
+
+        [UnityTest]
+        public IEnumerator CenterAlign_SingleColumn_CentersCell(
+            [Values] StartPoint point, [Values] Direction direction)
+        {
+            var s = Create(point, direction, perLine: 1, center: true);
+            yield return null;
+            var cell = s.Cells.First(c => c.DataIndex == 0);
+            var right = point == StartPoint.TopRight || point == StartPoint.BottomRight;
+            var top = point == StartPoint.TopLeft || point == StartPoint.TopRight;
+            // viewport 500, cell 100 -> 200 from the start edge on the cross axis
+            var distance = direction == Direction.Vertical
+                ? (right ? -cell.Right : cell.Left)
+                : (top ? -cell.Top : cell.Bottom);
+            Assert.That(distance, Is.EqualTo(200).Within(.01f), "cell centered on the cross axis");
+            // scroll axis still begins at the start edge
+            var along = direction == Direction.Vertical
+                ? (top ? -cell.Top : cell.Bottom)
+                : (right ? -cell.Right : cell.Left);
+            Assert.That(along, Is.EqualTo(0).Within(.01f));
+        }
+
+        [UnityTest]
+        public IEnumerator CenterAlign_MultiColumn_CentersLineAndPadding()
+        {
+            var s = Create(perLine: 4, center: true, padding: new RectOffset(10, 30, 0, 0));
+            yield return null;
+            // inner = 4*100 + 3*20 = 460, available = 500 - 40 = 460 -> offset 0, so starts at left padding
+            Assert.That(s.Cells.First(c => c.DataIndex == 0).Left, Is.EqualTo(10).Within(.01f));
+            s.CellData = Enumerable.Range(0, 100).ToList();
+            Field(s, "m_CellCountPerLine", 2);
+            s.RefreshLayout();
+            yield return null;
+            // inner = 220, available = 460 -> offset 120, left = 10 + 120
+            Assert.That(s.Cells.First(c => c.DataIndex == 0).Left, Is.EqualTo(130).Within(.01f));
+        }
+
+        [UnityTest]
+        public IEnumerator CenterAlign_Off_KeepsStartEdge()
+        {
+            var s = Create(perLine: 1);
+            yield return null;
+            Assert.That(s.Cells.First(c => c.DataIndex == 0).Left, Is.EqualTo(0).Within(.01f));
         }
 
         [UnityTest]

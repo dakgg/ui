@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+- `ReuseScroller` `CenterAlign` option (`m_CenterAlign`) that centers each line on the cross axis of the viewport, e.g. a single-column vertical list.
+- Play Mode tests in `test.client` for center alignment (not yet run).
+
+### Removed
+- `PageView.m_OpenAnimationSets` and `PageView.PlayOpenAnimationSet()`; `ModalView` and the `AnimationSet` type are unchanged.
+
 ## [0.4.0] - 2026-11-27
 
 ### Added

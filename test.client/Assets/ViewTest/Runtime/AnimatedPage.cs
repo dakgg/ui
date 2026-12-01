@@ -14,7 +14,6 @@ namespace ViewTest
 
         protected override void BuildExtra(Transform content)
         {
-            ViewTestUI.Button(content, "Play Unfold (PlayOpenAnimationSet)", () => PlayOpenAnimationSet(true));
             ViewTestUI.Button(content, "Play Fold (ShowAnimation clip)", () => GetComponent<UIAnimation>().ShowAnimation(m_FoldClip));
             ViewTestUI.Button(content, "Lock input 2s (SetInputEnable)", () => StartCoroutine(ViewTestActions.LockInput(this, 2f)));
             base.BuildExtra(content);
