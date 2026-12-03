@@ -7,15 +7,15 @@ namespace Dakgg.UI
     public abstract class ViewRequestBase : CustomYieldInstruction, IAwaiterBase
     {
         public event EventHandler OnDone;
-        private bool m_IsDone = false;
+        private bool _isDone = false;
         
         public string ViewName { get; private set; }
         public ViewBase View { get; private set; }
         public bool Succeeded { get; private set; }
         public bool DoneRequested { get; private set; }
         
-        public override bool keepWaiting => !m_IsDone;
-        public bool IsCompleted => m_IsDone;
+        public override bool keepWaiting => !_isDone;
+        public bool IsCompleted => _isDone;
         public bool IsOpened => View != null;
         
         public ViewRequestBase(string view)
@@ -28,7 +28,7 @@ namespace Dakgg.UI
             if (DoneRequested) return;
             DoneRequested = true;
             Succeeded = success;
-            m_IsDone = true;
+            _isDone = true;
 
             ViewManager.DoneImmediately(ViewName);
             

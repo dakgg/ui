@@ -125,12 +125,12 @@ namespace Dakgg.UI
         [DisallowMultipleComponent]
         private class BundleReleaseTracker : MonoBehaviour
         {
-            private AsyncOperationHandle<GameObject> m_ToRelease;
+            private AsyncOperationHandle<GameObject> _toRelease;
 
         
             public void SetOperationHandle(AsyncOperationHandle<GameObject> handle)
             {
-                m_ToRelease = handle;
+                _toRelease = handle;
             }
         
             private void Awake()
@@ -140,14 +140,14 @@ namespace Dakgg.UI
         
             private void OnDestroy()
             {
-                Addressables.ReleaseInstance(m_ToRelease);
+                Addressables.ReleaseInstance(_toRelease);
             }
         }
     }
 
     public abstract class BundledAssetSet<T>
     {
-        private AsyncOperationHandle<T> m_Handle;
+        private AsyncOperationHandle<T> _handle;
 
         protected abstract void OnLoaded(T loaded);
         protected abstract void OnRelease();
@@ -155,27 +155,27 @@ namespace Dakgg.UI
         public void Load(object key)
         {
             Release();
-            m_Handle = Addressables.LoadAssetAsync<T>(key);
-            m_Handle.WaitForCompletion();
-            OnLoaded(m_Handle.Result);
+            _handle = Addressables.LoadAssetAsync<T>(key);
+            _handle.WaitForCompletion();
+            OnLoaded(_handle.Result);
         }
 
         public AsyncOperationHandle<T> LoadAsync(object key)
         {
             Release();
-            m_Handle = Addressables.ResourceManager.CreateChainOperation(Addressables.LoadAssetAsync<T>(key),
+            _handle = Addressables.ResourceManager.CreateChainOperation(Addressables.LoadAssetAsync<T>(key),
                 handle =>
                 {
                     OnLoaded(handle.Result);
                     return handle;
                 });
-            return m_Handle;
+            return _handle;
         }
     
         public void Release()
         {
             OnRelease();
-            m_Handle.ReleaseIfValid();
+            _handle.ReleaseIfValid();
         }
     }
 }

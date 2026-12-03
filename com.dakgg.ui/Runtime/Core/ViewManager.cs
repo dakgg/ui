@@ -7,76 +7,79 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.Serialization;
 
 namespace Dakgg.UI
 {
     public class ViewManager : MonoBehaviour, IViewLayerListener
     {
         public static int UnityThreadId { get; private set; }
-        const int MAX_COUNT_PER_LAYER = 100;
+        const int MaxCountPerLayer = 100;
 
         internal static ViewManager Instance { get; private set; }
-        private readonly List<ViewLayer> m_Layers = new();
-        private readonly Dictionary<ViewLayer.Type, ViewLayer> m_LayerDict = new();
+        private readonly List<ViewLayer> _layers = new();
+        private readonly Dictionary<ViewLayer.Type, ViewLayer> _layerDict = new();
 
         public static UnityEvent OnOrientationChange = new UnityEvent();
-        public static ViewBase CurrentView { get => Instance == null ? null : Instance.m_Focused; }
-        public static ViewBase CurrentViewPage { get => Instance == null ? null : Instance.m_CurrentViewPage; }
+        public static ViewBase CurrentView { get => Instance == null ? null : Instance._focused; }
+        public static ViewBase CurrentViewPage { get => Instance == null ? null : Instance._currentViewPage; }
 
-        [SerializeField] ViewBase m_Focused;
-        [SerializeField] ViewBase m_CurrentViewPage;
+        [FormerlySerializedAs("m_Focused")]
+        [SerializeField] ViewBase _focused;
+        [FormerlySerializedAs("m_CurrentViewPage")]
+        [SerializeField] ViewBase _currentViewPage;
 
         //currently Instantiated and not destroyed view
-        Dictionary<string, ViewBase> m_AvailableViews = new();
-        Dictionary<string, (ViewRequestBase request, ViewLayer layer)> m_ActiveViewToLayer = new();
-        Dictionary<string, OverlayView> m_AvailableOverlayViews = new();
-        Dictionary<string, AsyncOperationHandle<ViewBase>> m_LoadingViews = new();
+        Dictionary<string, ViewBase> _availableViews = new();
+        Dictionary<string, (ViewRequestBase request, ViewLayer layer)> _activeViewToLayer = new();
+        Dictionary<string, OverlayView> _availableOverlayViews = new();
+        Dictionary<string, AsyncOperationHandle<ViewBase>> _loadingViews = new();
 
-        List<IViewOperationListener> m_ViewOperationListeners = new List<IViewOperationListener>();
+        List<IViewOperationListener> _viewOperationListeners = new List<IViewOperationListener>();
 
-        ScreenOrientation m_CurrentOrientation;
-        bool m_OrientationChagnedLastFrame = false;
-        int m_CurrentStaticViewSortLayer = 0;
+        ScreenOrientation _currentOrientation;
+        bool _orientationChagnedLastFrame = false;
+        int _currentStaticViewSortLayer = 0;
 
         public bool EscapeControl = false;
 
         private void Awake()
         {
             Instance = this;
-            m_CurrentOrientation = Screen.orientation;
+            _currentOrientation = Screen.orientation;
             AddLayer(ViewLayer.Type.Default);
             AddLayer(ViewLayer.Type.Special);
             UnityThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId;
             DontDestroyOnLoad(gameObject);
-            m_CurrentStaticViewSortLayer = m_Layers.Count * MAX_COUNT_PER_LAYER;
+            _currentStaticViewSortLayer = _layers.Count * MaxCountPerLayer;
         }
 
         public void AddOperationListener(IViewOperationListener listener)
         {
-            m_ViewOperationListeners.Add(listener);
+            _viewOperationListeners.Add(listener);
         }
 
         public void RemoveOperationListener(IViewOperationListener listener)
         {
-            m_ViewOperationListeners.Remove(listener);
+            _viewOperationListeners.Remove(listener);
         }
 
 
         private ViewLayer AddLayer(ViewLayer.Type type)
         {
-            var minOrder = m_Layers.Count * MAX_COUNT_PER_LAYER;
-            var maxOrder = minOrder + MAX_COUNT_PER_LAYER;
+            var minOrder = _layers.Count * MaxCountPerLayer;
+            var maxOrder = minOrder + MaxCountPerLayer;
             var layer = new ViewLayer(this, minOrder, maxOrder);
-            m_Layers.Add(layer);
-            m_LayerDict.Add(type, layer);
+            _layers.Add(layer);
+            _layerDict.Add(type, layer);
             return layer;
         }
 
         private bool TryGetTopView(out ViewBase foundView)
         {
-            for (int i = m_Layers.Count - 1; i >= 0; i--)
+            for (int i = _layers.Count - 1; i >= 0; i--)
             {
-                if (!m_Layers[i].TryGetTopView(out foundView)) continue;
+                if (!_layers[i].TryGetTopView(out foundView)) continue;
                 return true;
             }
             foundView = default;
@@ -85,15 +88,15 @@ namespace Dakgg.UI
 
         public void CloseAll()
         {
-            for (int i = m_Layers.Count - 1; i >= 0; i--)
+            for (int i = _layers.Count - 1; i >= 0; i--)
             {
-                m_Layers[i].CloseAll();
+                _layers[i].CloseAll();
             }
         }
 
         public static T Get<T>() where T : ViewBase
         {
-            if (!Instance.m_AvailableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var view))
+            if (!Instance._availableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var view))
             {
                 throw new Exception("View not loaded, try Ensure(Aysnc) First");
             }
@@ -102,21 +105,21 @@ namespace Dakgg.UI
 
         public static bool TryGet<T>(out T view) where T : ViewBase
         {
-            var result = Instance.m_AvailableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found);
+            var result = Instance._availableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found);
             view = found as T;
             return result;
         }
 
         public static bool TryGetActive<T>(out T view) where T : ViewBase
         {
-            var result = Instance.m_AvailableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found) && found.IsViewActive;
+            var result = Instance._availableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found) && found.IsViewActive;
             view = found as T;
             return result;
         }
 
         public static void ActiveComplete<T>() where T : ViewBase
         {
-            if (Instance.m_AvailableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found) && found.IsViewActive)
+            if (Instance._availableViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found) && found.IsViewActive)
             {
                 found.Complete();
             }
@@ -124,7 +127,7 @@ namespace Dakgg.UI
 
         public static T GetOverlay<T>() where T : OverlayView
         {
-            if (!Instance.m_AvailableOverlayViews.TryGetValue(ViewNames.GetName(typeof(T)), out var view))
+            if (!Instance._availableOverlayViews.TryGetValue(ViewNames.GetName(typeof(T)), out var view))
             {
                 throw new Exception("view not loaded, try Ensure(Aysnc) First");
             }
@@ -133,7 +136,7 @@ namespace Dakgg.UI
 
         public static bool TryGetOverlay<T>(out T view) where T : OverlayView
         {
-            var result = Instance.m_AvailableOverlayViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found);
+            var result = Instance._availableOverlayViews.TryGetValue(ViewNames.GetName(typeof(T)), out var found);
             view = found as T;
             return result;
         }
@@ -144,16 +147,16 @@ namespace Dakgg.UI
             canvas.overrideSorting = true;
             var viewName = ViewNames.GetName(typeof(T));
 
-            if (!Instance.m_AvailableOverlayViews.TryGetValue(viewName, out var prev))
+            if (!Instance._availableOverlayViews.TryGetValue(viewName, out var prev))
             {
-                canvas.sortingOrder = Instance.m_CurrentStaticViewSortLayer;
-                Instance.m_CurrentStaticViewSortLayer++;
-                Instance.m_AvailableOverlayViews.Add(viewName, view);
+                canvas.sortingOrder = Instance._currentStaticViewSortLayer;
+                Instance._currentStaticViewSortLayer++;
+                Instance._availableOverlayViews.Add(viewName, view);
             }
             else
             {
                 canvas.sortingOrder = prev.GetComponent<Canvas>().sortingOrder;
-                Instance.m_AvailableOverlayViews[viewName] = view;
+                Instance._availableOverlayViews[viewName] = view;
                 Destroy(prev);
             }
         }
@@ -161,21 +164,21 @@ namespace Dakgg.UI
         public Coroutine Clear()
         {
             //clear loading views
-            m_LoadingViews.Values.ToList().ForEach(handle => handle.ReleaseIfValid());
-            m_LoadingViews.Clear();
+            _loadingViews.Values.ToList().ForEach(handle => handle.ReleaseIfValid());
+            _loadingViews.Clear();
 
-            var notActiveViews = m_AvailableViews.Values.Where(view => !view.IsViewActive).ToArray();
+            var notActiveViews = _availableViews.Values.Where(view => !view.IsViewActive).ToArray();
             foreach (var view in notActiveViews) Destroy(view.gameObject);
-            return StartCoroutine(_WaitForViewDestroyed());
+            return StartCoroutine(WaitForViewDestroyed());
 
-            IEnumerator _WaitForViewDestroyed() { yield return null; }
+            IEnumerator WaitForViewDestroyed() { yield return null; }
         }
 
         internal static void TrackView(string viewName, ViewBase view)
         {
             if (view == null) throw new NullReferenceException();
 
-            if (!Instance.m_AvailableViews.TryAdd(viewName, view))
+            if (!Instance._availableViews.TryAdd(viewName, view))
             {
                 throw new Exception("Same type of view already registered");
             }
@@ -184,7 +187,7 @@ namespace Dakgg.UI
         internal static void UntrackView(string viewName)
         {
             DoneImmediately(viewName);
-            if (!Instance.m_AvailableViews.Remove(viewName, out _))
+            if (!Instance._availableViews.Remove(viewName, out _))
             {
                 throw new Exception("view is not tacked or tracked vie is not the same one");
             }
@@ -192,7 +195,7 @@ namespace Dakgg.UI
 
         internal static void DoneImmediately(string viewName)
         {
-            if (Instance.m_ActiveViewToLayer.Remove(viewName, out var tuple))
+            if (Instance._activeViewToLayer.Remove(viewName, out var tuple))
             {
                 if (!tuple.request.IsCompleted)
                 {
@@ -210,10 +213,10 @@ namespace Dakgg.UI
         private void PreloadInternal(string viewName)
         {
             //already loaded
-            if (m_AvailableViews.ContainsKey(viewName)) return;
+            if (_availableViews.ContainsKey(viewName)) return;
 
             //in any case, this is leading one
-            if (!m_LoadingViews.Remove(viewName, out var handle))
+            if (!_loadingViews.Remove(viewName, out var handle))
             {
                 handle = LoadViewAddressableInternal(viewName);
             }
@@ -226,15 +229,15 @@ namespace Dakgg.UI
 
         internal void OpenInternal(ViewRequestBase req, Action<ViewBase> openAction, bool instant)
         {
-            _OpenInternalAsync().Forget();
-            async Awaitable _OpenInternalAsync()
+            OpenInternalAsync().Forget();
+            async Awaitable OpenInternalAsync()
             {
-                if (!m_AvailableViews.TryGetValue(req.ViewName, out var view))
+                if (!_availableViews.TryGetValue(req.ViewName, out var view))
                 {
-                    if (!m_LoadingViews.TryGetValue(req.ViewName, out var handle))
+                    if (!_loadingViews.TryGetValue(req.ViewName, out var handle))
                     {
                         handle = LoadViewAddressableInternal(req.ViewName);
-                        m_LoadingViews.Add(req.ViewName, handle);
+                        _loadingViews.Add(req.ViewName, handle);
                     }
 
                     if (instant)
@@ -250,7 +253,7 @@ namespace Dakgg.UI
                     }
 
                     //if remove success, it's leading one
-                    if (m_LoadingViews.Remove(req.ViewName))
+                    if (_loadingViews.Remove(req.ViewName))
                     {
                         if (handle.Status != AsyncOperationStatus.Succeeded)
                         {
@@ -263,14 +266,14 @@ namespace Dakgg.UI
                     }
                 }
 
-                var layer = m_LayerDict[view.GetViewProperty().LayerType];
-                if (m_ActiveViewToLayer.TryGetValue(req.ViewName, out _))
+                var layer = _layerDict[view.GetViewProperty().LayerType];
+                if (_activeViewToLayer.TryGetValue(req.ViewName, out _))
                 {
                     Debug.LogError($"View Operation Has Failed ! Name : {req.ViewName}");
                     return;
                 }
 
-                m_ActiveViewToLayer.Add(req.ViewName, (req, layer));
+                _activeViewToLayer.Add(req.ViewName, (req, layer));
                 req.SetViewInternal(view);
 
                 req.View.CurrentRequestBase = req;
@@ -294,7 +297,7 @@ namespace Dakgg.UI
         {
             var req = BundleUtility.LoadAsync<GameObject>(viewName);
             return Addressables.ResourceManager.CreateChainOperation(req, _OnComplete);
-            static AsyncOperationHandle<ViewBase> _OnComplete(AsyncOperationHandle<GameObject> handle)
+            static AsyncOperationHandle<ViewBase> OnComplete(AsyncOperationHandle<GameObject> handle)
             {
                 if (handle.Status != AsyncOperationStatus.Succeeded)
                 {
@@ -326,20 +329,20 @@ namespace Dakgg.UI
 
         private void Update()
         {
-            if (!EscapeControl && m_Focused != null && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                m_Focused.SetBackButtonInternal();
+            if (!EscapeControl && _focused != null && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                _focused.SetBackButtonInternal();
 
             //orientation callback does not immedietly applied to safearea
             //we need to wait a frame
-            if (m_CurrentOrientation != Screen.orientation)
+            if (_currentOrientation != Screen.orientation)
             {
-                m_CurrentOrientation = Screen.orientation;
-                m_OrientationChagnedLastFrame = true;
+                _currentOrientation = Screen.orientation;
+                _orientationChagnedLastFrame = true;
             }
-            else if (m_OrientationChagnedLastFrame)
+            else if (_orientationChagnedLastFrame)
             {
                 OnOrientationChange.Invoke();
-                m_OrientationChagnedLastFrame = false;
+                _orientationChagnedLastFrame = false;
             }
         }
 
@@ -363,9 +366,9 @@ namespace Dakgg.UI
         {
             var behindVisible = true;
             var newFocused = default(ViewBase);
-            for (int i = m_Layers.Count - 1; i >= 0; i--)
+            for (int i = _layers.Count - 1; i >= 0; i--)
             {
-                m_Layers[i].Refresh(ref behindVisible, ref newFocused);
+                _layers[i].Refresh(ref behindVisible, ref newFocused);
             }
             return newFocused;
         }
@@ -373,28 +376,28 @@ namespace Dakgg.UI
         public void OnViewAdded(ViewBase view)
         {
             var newFocused = RefreshInternal();
-            if (newFocused != m_Focused)
+            if (newFocused != _focused)
             {
-                if (m_Focused != null) m_Focused.SetFocusInternal(false);
-                m_Focused = newFocused;
-                if (m_Focused is PageView page) m_CurrentViewPage = page;
-                m_Focused.SetFocusInternal(true);
+                if (_focused != null) _focused.SetFocusInternal(false);
+                _focused = newFocused;
+                if (_focused is PageView page) _currentViewPage = page;
+                _focused.SetFocusInternal(true);
             }
-            m_ViewOperationListeners.ForEach(listener => listener.OnViewAdded(view));
+            _viewOperationListeners.ForEach(listener => listener.OnViewAdded(view));
         }
 
         public void OnViewRemoved(ViewBase view)
         {
             var newFocused = RefreshInternal();
-            if (newFocused != m_Focused)
+            if (newFocused != _focused)
             {
-                if (m_Focused != null) m_Focused.SetFocusInternal(false);
-                m_Focused = newFocused;
-                if (m_Focused is PageView page) m_CurrentViewPage = page;
-                if (m_Focused != null) m_Focused.SetFocusInternal(true);
+                if (_focused != null) _focused.SetFocusInternal(false);
+                _focused = newFocused;
+                if (_focused is PageView page) _currentViewPage = page;
+                if (_focused != null) _focused.SetFocusInternal(true);
             }
 
-            m_ViewOperationListeners.ForEach(listener => listener.OnViewRemoved(view));
+            _viewOperationListeners.ForEach(listener => listener.OnViewRemoved(view));
         }
     }
 

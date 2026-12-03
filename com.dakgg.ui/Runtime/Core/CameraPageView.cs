@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Dakgg.UI
 {
@@ -12,16 +13,17 @@ namespace Dakgg.UI
     public class CameraPageView<T> : PageView, IViewAddedListener, IViewRemovedListener, IViewVisibleListener
         where T : MonoBehaviour, IViewCamera
     {
+        [FormerlySerializedAs("m_CameraPrefab")]
         [field: SerializeField] 
-        private T m_CameraPrefab;
+        private T _cameraPrefab;
 
         public T CameraInstance { get; private set; }
         
         public virtual void OnViewAdded()
         {
-            if (m_CameraPrefab != null)
+            if (_cameraPrefab != null)
             {
-                CameraInstance = Instantiate(m_CameraPrefab);
+                CameraInstance = Instantiate(_cameraPrefab);
                 CameraInstance.SetViewCameraDepth(GetComponent<Canvas>().sortingOrder);
             }
         }

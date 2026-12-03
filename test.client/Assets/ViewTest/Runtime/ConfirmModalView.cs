@@ -8,12 +8,12 @@ namespace ViewTest
     public class ConfirmModalView : TestModal, IViewResult<bool>
     {
         protected override string Title => "Confirm";
-        Text m_Message;
+        Text _message;
 
         protected override void BuildExtra(Transform content)
         {
-            m_Message = ViewTestUI.Label(content, "Message", "", 24);
-            m_Message.gameObject.AddComponent<LayoutElement>().preferredHeight = 50;
+            _message = ViewTestUI.Label(content, "Message", "", 24);
+            _message.gameObject.AddComponent<LayoutElement>().preferredHeight = 50;
             ViewTestUI.Button(content, "Yes  -> Success(true)", () => this.Success(true));
             ViewTestUI.Button(content, "No   -> Success(false)", () => this.Success(false));
             ViewTestUI.Button(content, "Cancel -> Complete()", () => this.Complete());
@@ -21,7 +21,7 @@ namespace ViewTest
 
         public void Setup(string message)
         {
-            if (m_Message != null) m_Message.text = message;
+            if (_message != null) _message.text = message;
         }
     }
 }

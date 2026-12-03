@@ -1,48 +1,50 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
 namespace Dakgg.UI
 {
     [DefaultExecutionOrder(-1000)]
     public class ViewRootCanvas : MonoBehaviour
     {
-        public static Transform TempParentTransform => s_GlobalInstance.transform;
+        public static Transform TempParentTransform => _globalInstance.transform;
 
-        static Canvas s_SceneInstance;
-        static Canvas s_GlobalInstance;
+        static Canvas _sceneInstance;
+        static Canvas _globalInstance;
 
+        [FormerlySerializedAs("m_RootViewName")]
         [SerializeField]
-        string m_RootViewName;
+        string _rootViewName;
 
         void Start()
         {
             //return if no root page
-            if (string.IsNullOrWhiteSpace(m_RootViewName)) return;
-            ViewRequest.Open($"{m_RootViewName}@View", null, true);
+            if (string.IsNullOrWhiteSpace(_rootViewName)) return;
+            ViewRequest.Open($"{_rootViewName}@View", null, true);
         }
 
         public static Transform GetSceneRoot()
         {
-            if (s_SceneInstance == null)
+            if (_sceneInstance == null)
             {
                 var sRoot = Instantiate(Resources.Load<GameObject>("ViewRootCanvas"));
                 var baseScene = SceneManager.GetSceneAt(0);
                 if (sRoot.scene != baseScene) SceneManager.MoveGameObjectToScene(sRoot, baseScene);
-                s_SceneInstance = sRoot.GetComponent<Canvas>();
+                _sceneInstance = sRoot.GetComponent<Canvas>();
             }
-            return s_SceneInstance.transform;
+            return _sceneInstance.transform;
         }
 
         public static Transform GetGlobalRoot()
         {
-            if (s_GlobalInstance == null)
+            if (_globalInstance == null)
             {
                 var gRoot = Instantiate(Resources.Load<GameObject>("ViewRootCanvas"));
                 DontDestroyOnLoad(gRoot);
-                s_GlobalInstance = gRoot.GetComponent<Canvas>();
+                _globalInstance = gRoot.GetComponent<Canvas>();
             }
-            return s_GlobalInstance.transform;
+            return _globalInstance.transform;
         }
     }
 }

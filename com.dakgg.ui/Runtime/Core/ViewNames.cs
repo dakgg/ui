@@ -6,14 +6,14 @@ namespace Dakgg.UI
 {
     public static class ViewNames
     {
-        private static readonly Dictionary<Type, string> s_ViewNames = new();
+        private static readonly Dictionary<Type, string> _viewNames = new();
         
         public static string GetName(Type type)
         {
-            if (!s_ViewNames.TryGetValue(type, out var result))
+            if (!_viewNames.TryGetValue(type, out var result))
             {
                 result = GetLoadPath(type);
-                s_ViewNames.Add(type, result);
+                _viewNames.Add(type, result);
             }
 
             return result;

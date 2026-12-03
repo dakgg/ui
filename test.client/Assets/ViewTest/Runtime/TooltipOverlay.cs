@@ -7,7 +7,7 @@ namespace ViewTest
     /// <summary>Non-stacked OverlayView registered with ViewManager.AddOrReplaceOverlay.</summary>
     public class TooltipOverlay : OverlayView
     {
-        GameObject m_Panel;
+        GameObject _panel;
 
         protected override void Awake()
         {
@@ -16,11 +16,11 @@ namespace ViewTest
             panel.anchoredPosition = new Vector2(0, -20);
             var label = ViewTestUI.Label(panel, "Text", "Overlay tooltip (above all layers, never blocks input)", 20, TextAnchor.MiddleCenter, Color.black);
             ViewTestUI.Stretch(label.rectTransform);
-            m_Panel = panel.gameObject;
-            m_Panel.SetActive(false);
+            _panel = panel.gameObject;
+            _panel.SetActive(false);
         }
 
-        public bool IsShown => m_Panel != null && m_Panel.activeSelf;
-        public void Toggle() { if (m_Panel != null) m_Panel.SetActive(!m_Panel.activeSelf); }
+        public bool IsShown => _panel != null && _panel.activeSelf;
+        public void Toggle() { if (_panel != null) _panel.SetActive(!_panel.activeSelf); }
     }
 }

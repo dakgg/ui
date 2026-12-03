@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 namespace Dakgg.UI
 {
@@ -8,23 +9,24 @@ namespace Dakgg.UI
     /// </summary>
     public class OverlayView : MonoBehaviour
     {
-        Canvas m_ViewCanvas;
-        GraphicRaycaster m_Racaster;
+        Canvas _viewCanvas;
+        GraphicRaycaster _racaster;
 
+        [FormerlySerializedAs("m_NeedRaycaster")]
         [SerializeField]
-        bool m_NeedRaycaster;
+        bool _needRaycaster;
 
         protected virtual void Awake() => ValidateComponents();
 
         void ValidateComponents()
         {
-            m_ViewCanvas = GetComponent<Canvas>();
-            if (m_ViewCanvas == null) m_ViewCanvas = gameObject.AddComponent<Canvas>();
-            m_ViewCanvas.overrideSorting = true;
-            m_Racaster = GetComponent<GraphicRaycaster>();
-            if (!m_NeedRaycaster) return;
-            if (m_Racaster == null) m_Racaster = gameObject.AddComponent<GraphicRaycaster>();
-            m_Racaster.enabled = m_NeedRaycaster;
+            _viewCanvas = GetComponent<Canvas>();
+            if (_viewCanvas == null) _viewCanvas = gameObject.AddComponent<Canvas>();
+            _viewCanvas.overrideSorting = true;
+            _racaster = GetComponent<GraphicRaycaster>();
+            if (!_needRaycaster) return;
+            if (_racaster == null) _racaster = gameObject.AddComponent<GraphicRaycaster>();
+            _racaster.enabled = _needRaycaster;
         }
     }
 

@@ -25,16 +25,16 @@ namespace ViewTest.Tests
 
     public class ScrollerTestView : ReuseScroller<int, ScrollerTestCell>
     {
-        public ScrollerTestCell[] Cells => m_Cells.ToArray();
+        public ScrollerTestCell[] Cells => _cells.ToArray();
     }
 
     public class ReuseScrollerPlayModeTests
     {
-        readonly List<GameObject> m_Roots = new List<GameObject>();
-        float m_PreviousTimeScale;
+        readonly List<GameObject> _roots = new List<GameObject>();
+        float _previousTimeScale;
 
         [SetUp]
-        public void RememberTimeScale() => m_PreviousTimeScale = Time.timeScale;
+        public void RememberTimeScale() => _previousTimeScale = Time.timeScale;
 
         static void Field(object target, string name, object value)
         {
@@ -60,7 +60,7 @@ namespace ViewTest.Tests
             int count = 100, int perLine = 1, RectOffset padding = null, float spacing = 20, bool center = false)
         {
             var root = new GameObject("Scroller test canvas", typeof(RectTransform), typeof(Canvas));
-            m_Roots.Add(root);
+            _roots.Add(root);
             root.SetActive(false);
             root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var host = Rect("Scroller", root.transform, new Vector2(500, 500));
@@ -79,14 +79,14 @@ namespace ViewTest.Tests
             template.gameObject.SetActive(false);
             var cell = template.gameObject.AddComponent<ScrollerTestCell>();
             var scroller = host.gameObject.AddComponent<ScrollerTestView>();
-            Field(scroller, "m_StartPoint", point);
-            Field(scroller, "m_ScrollDirection", direction);
-            Field(scroller, "m_CellTemplate", cell);
-            Field(scroller, "m_DefaultCellSize", new Vector2(100, 100));
-            Field(scroller, "m_CellCountPerLine", perLine);
-            Field(scroller, "m_ContentPadding", padding ?? new RectOffset());
-            Field(scroller, "m_Spacing", new Vector2(spacing, spacing));
-            Field(scroller, "m_CenterAlign", center);
+            Field(scroller, "_startPoint", point);
+            Field(scroller, "_scrollDirection", direction);
+            Field(scroller, "_cellTemplate", cell);
+            Field(scroller, "_defaultCellSize", new Vector2(100, 100));
+            Field(scroller, "_cellCountPerLine", perLine);
+            Field(scroller, "_contentPadding", padding ?? new RectOffset());
+            Field(scroller, "_spacing", new Vector2(spacing, spacing));
+            Field(scroller, "_centerAlign", center);
             scroller.CellData = Enumerable.Range(0, count).ToList();
             root.SetActive(true);
             Canvas.ForceUpdateCanvases();
@@ -97,9 +97,9 @@ namespace ViewTest.Tests
         [UnityTearDown]
         public IEnumerator Cleanup()
         {
-            Time.timeScale = m_PreviousTimeScale;
-            foreach (var root in m_Roots) if (root != null) Object.Destroy(root);
-            m_Roots.Clear();
+            Time.timeScale = _previousTimeScale;
+            foreach (var root in _roots) if (root != null) Object.Destroy(root);
+            _roots.Clear();
             yield return null;
         }
 
@@ -145,7 +145,7 @@ namespace ViewTest.Tests
             // inner = 4*100 + 3*20 = 460, available = 500 - 40 = 460 -> offset 0, so starts at left padding
             Assert.That(s.Cells.First(c => c.DataIndex == 0).Left, Is.EqualTo(10).Within(.01f));
             s.CellData = Enumerable.Range(0, 100).ToList();
-            Field(s, "m_CellCountPerLine", 2);
+            Field(s, "_cellCountPerLine", 2);
             s.RefreshLayout();
             yield return null;
             // inner = 220, available = 460 -> offset 120, left = 10 + 120
@@ -296,7 +296,7 @@ namespace ViewTest.Tests
         PointerEventData Pointer()
         {
             var root = new GameObject("Test events", typeof(EventSystem));
-            m_Roots.Add(root);
+            _roots.Add(root);
             return new PointerEventData(root.GetComponent<EventSystem>())
             { button = PointerEventData.InputButton.Left, position = new Vector2(250, 250) };
         }
@@ -307,7 +307,7 @@ namespace ViewTest.Tests
             var s = Create();
             yield return null;
             var cell = s.Cells.First(c => c.DataIndex == 0);
-            Field(cell, "m_LongPressTime", .03f);
+            Field(cell, "_longPressTime", .03f);
             var pointer = Pointer();
             ExecuteEvents.Execute(cell.gameObject, pointer, ExecuteEvents.pointerDownHandler);
             yield return new WaitForSecondsRealtime(.08f);
@@ -323,7 +323,7 @@ namespace ViewTest.Tests
             var s = Create();
             yield return null;
             var cell = s.Cells.First(c => c.DataIndex == 0);
-            Field(cell, "m_LongPressTime", .03f);
+            Field(cell, "_longPressTime", .03f);
             var pointer = Pointer();
             ExecuteEvents.Execute(cell.gameObject, pointer, ExecuteEvents.pointerDownHandler);
             yield return new WaitForSecondsRealtime(.08f);

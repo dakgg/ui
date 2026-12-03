@@ -14,22 +14,22 @@ namespace ViewTest.Tests
     /// </summary>
     public class ViewSystemPlayModeTests : InputTestFixture
     {
-        ViewManager m_Manager;
+        ViewManager _manager;
 
         [UnitySetUp]
         public IEnumerator SetUpViews()
         {
             ViewTestLog.Clear();
-            m_Manager = Object.FindFirstObjectByType<ViewManager>();
-            if (m_Manager == null) m_Manager = new GameObject("ViewManager").AddComponent<ViewManager>();
-            m_Manager.EscapeControl = false;
+            _manager = Object.FindFirstObjectByType<ViewManager>();
+            if (_manager == null) _manager = new GameObject("ViewManager").AddComponent<ViewManager>();
+            _manager.EscapeControl = false;
             yield return null;
         }
 
         [UnityTearDown]
         public IEnumerator TearDownViews()
         {
-            m_Manager.EscapeControl = false;
+            _manager.EscapeControl = false;
             ViewManager.ActiveComplete<ConfirmModalView>();
             ViewManager.ActiveComplete<InfoModalView>();
             ViewManager.ActiveComplete<SpecialPopupView>();
@@ -74,7 +74,7 @@ namespace ViewTest.Tests
         public IEnumerator Lifecycle_Added_BeforeInitialFocus_BeforeFocus_ThenRemoved()
         {
             // views are cached after first load; drop cached instances so InitialFocus fires for a fresh one
-            yield return m_Manager.Clear();
+            yield return _manager.Clear();
             ViewTestLog.Clear();
 
             var req = ViewTestActions.OpenPageA();
@@ -97,7 +97,7 @@ namespace ViewTest.Tests
         [UnityTest]
         public IEnumerator Lifecycle_InitialFocus_FiresOnlyOncePerInstance()
         {
-            yield return m_Manager.Clear();
+            yield return _manager.Clear();
             var first = ViewTestActions.OpenPageA();
             yield return WaitOpen(first);
             ((PageAView)first.View).Complete();
@@ -256,7 +256,7 @@ namespace ViewTest.Tests
         [UnityTest]
         public IEnumerator UIAnimation_AutoPlaysUnfoldWhenVisible_AndDispatchesEvent([Values(typeof(PageAView), typeof(PageCView))] System.Type viewType)
         {
-            yield return m_Manager.Clear();
+            yield return _manager.Clear();
             ViewTestLog.Clear();
             var req = OpenAnimated(viewType);
             yield return WaitOpen(req);
@@ -272,7 +272,7 @@ namespace ViewTest.Tests
         [UnityTest]
         public IEnumerator UIAnimation_Samples_IntermediateValues_WhileRunning([Values(typeof(PageAView), typeof(PageCView))] System.Type viewType)
         {
-            yield return m_Manager.Clear(); // fresh instance so the unfold plays from the start
+            yield return _manager.Clear(); // fresh instance so the unfold plays from the start
             var req = OpenAnimated(viewType);
             yield return WaitOpen(req);
             var group = req.View.GetComponent<CanvasGroup>();
@@ -356,7 +356,7 @@ namespace ViewTest.Tests
             var modal = ViewTestActions.OpenInfoModal();
             yield return WaitOpen(modal);
 
-            m_Manager.CloseAll();
+            _manager.CloseAll();
 
             Assert.IsTrue(page.IsCompleted);
             Assert.IsTrue(modal.IsCompleted);
@@ -403,7 +403,7 @@ namespace ViewTest.Tests
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var req = ViewTestActions.OpenPageA();
             yield return WaitOpen(req);
-            m_Manager.EscapeControl = true;
+            _manager.EscapeControl = true;
 
             Press(keyboard.escapeKey);
             yield return null;

@@ -9,7 +9,7 @@ namespace Dakgg.UI
     /// </summary>
     public class UIVisiblity : MonoBehaviour
     {
-        bool m_IsVisible = false;
+        bool _isVisible = false;
 
         public static void RegisterUpdate(IViewUpdateListener updateReceiver, GameObject go)
         {
@@ -20,7 +20,7 @@ namespace Dakgg.UI
                 updator = go.AddComponent<UIVisiblity>();
                 updator.hideFlags = HideFlags.HideInInspector;
             }
-            updator.m_UpdateListeners.Add(updateReceiver);
+            updator._updateListeners.Add(updateReceiver);
             updator.RefreshEnable();
         }
 
@@ -33,21 +33,21 @@ namespace Dakgg.UI
                 updator = go.AddComponent<UIVisiblity>();
                 updator.hideFlags = HideFlags.HideInInspector;
             }
-            updator.m_VislbleListeners.Add(visibleReceiver);
-            visibleReceiver.OnViewVisible(updator.m_IsVisible);
+            updator._vislbleListeners.Add(visibleReceiver);
+            visibleReceiver.OnViewVisible(updator._isVisible);
         }
 
-        List<IViewUpdateListener> m_UpdateListeners = new List<IViewUpdateListener>();
-        List<IViewVisibleListener> m_VislbleListeners = new List<IViewVisibleListener>();
+        List<IViewUpdateListener> _updateListeners = new List<IViewUpdateListener>();
+        List<IViewVisibleListener> _vislbleListeners = new List<IViewVisibleListener>();
 
         private void Update()
         {
-            for (int i = m_UpdateListeners.Count - 1; i >= 0; i--)
+            for (int i = _updateListeners.Count - 1; i >= 0; i--)
             {
-                if (m_UpdateListeners[i] == null)
+                if (_updateListeners[i] == null)
                 {
-                    m_UpdateListeners.RemoveAt(i);
-                    if (m_UpdateListeners.Count == 0)
+                    _updateListeners.RemoveAt(i);
+                    if (_updateListeners.Count == 0)
                     {
                         RefreshEnable();
                         break;
@@ -57,30 +57,30 @@ namespace Dakgg.UI
                         continue;
                     }
                 }
-                m_UpdateListeners[i].OnViewUpdate();
+                _updateListeners[i].OnViewUpdate();
             }
         }
 
         private void RefreshEnable()
         {
-            enabled = m_IsVisible && m_UpdateListeners.Count > 0;
+            enabled = _isVisible && _updateListeners.Count > 0;
         }
 
         private void OnCanvasHierarchyChanged()
         {
             var canvas = GetComponentInParent<Canvas>();
-            var wasVisible = m_IsVisible;
-            m_IsVisible = canvas != null && canvas.enabled;
-            if(wasVisible != m_IsVisible)
+            var wasVisible = _isVisible;
+            _isVisible = canvas != null && canvas.enabled;
+            if(wasVisible != _isVisible)
             {
-                for (int i = m_VislbleListeners.Count - 1; i >= 0; i--)
+                for (int i = _vislbleListeners.Count - 1; i >= 0; i--)
                 {
-                    if (m_VislbleListeners[i] == null)
+                    if (_vislbleListeners[i] == null)
                     {
-                        m_VislbleListeners.RemoveAt(i);
+                        _vislbleListeners.RemoveAt(i);
                         continue;
                     }
-                    m_VislbleListeners[i].OnViewVisible(m_IsVisible);
+                    _vislbleListeners[i].OnViewVisible(_isVisible);
                 }
             }
             RefreshEnable();

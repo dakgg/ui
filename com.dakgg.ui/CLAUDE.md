@@ -43,8 +43,8 @@ is `static` and assumes the instance exists in the scene.
   `PageView` that spawns/destroys a companion `IViewCamera` with the view.
 - **`ViewLayer`** (`Core/ViewLayer.cs`) holds an ordered stack of active views.
   Two layers exist: `Default` and `Special` (created in `ViewManager.Awake`).
-  Each layer owns a canvas-`sortingOrder` band of `MAX_COUNT_PER_LAYER` (100);
-  views within a layer are spaced by `m_ViewGap` (10).
+  Each layer owns a canvas-`sortingOrder` band of `MaxCountPerLayer` (100);
+  views within a layer are spaced by `_viewGap` (10).
 - **`OverlayView`** (`Core/OverlayView.cs`) is a *separate*, non-stacked static
   view type (e.g. tooltips). Managed via `AddOrReplaceOverlay`/`GetOverlay`, not
   the layer stack.
@@ -74,7 +74,7 @@ is `static` and assumes the instance exists in the scene.
 - `ViewRootCanvas` (`Core/ViewRootCanvas.cs`) provides two parent canvases:
   a per-scene root and a global (`DontDestroyOnLoad`) root for `IsGlobal` views.
   Both are instantiated from `Resources.Load("ViewRootCanvas")`. Setting its
-  `m_RootViewName` auto-opens a root view on `Start`.
+  `_rootViewName` auto-opens a root view on `Start`.
 
 ### Focus, visibility, input — the Refresh cascade
 
@@ -139,5 +139,5 @@ Editor-only Addressables tooling merged in from the former
   base class is `ViewBase`. Trust the source.
 - `ViewManager` static API throws if `Instance` is null — a `ViewManager` must
   exist in the loaded scene before opening any view.
-- Open one view type at a time: `m_AvailableViews` is keyed by view name, so the
+- Open one view type at a time: `_availableViews` is keyed by view name, so the
   same view type cannot be active twice concurrently (`TrackView` throws).

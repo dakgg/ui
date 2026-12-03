@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
+### Added
+- `UIButton` (color-transition button with long press and click sound hook `UIButton.PlaySound`) and `SafeArea` in `Runtime/Components/`.
+- `Unity.TextMeshPro` reference in `Dakgg.UI.asmdef` (used by the `UIButton` editor menu).
+
+### Changed
+- Code now follows standard C# conventions: private/protected fields use `_camelCase` (was `m_`/`s_` prefixes), local functions and constants use PascalCase (`ExecutionOrder.Fastest`, was `FASTEST`; `MaxCountPerLayer`). Serialized fields keep their data through `[FormerlySerializedAs("m_...")]`.
+- **Breaking:** `ExecutionOrder` constants were renamed to PascalCase (`SYSTEM_LAST` -> `SystemLast`, `SLOWEST` -> `Slowest`, ..., `SYSTEM_INIT` -> `SystemInit`).
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

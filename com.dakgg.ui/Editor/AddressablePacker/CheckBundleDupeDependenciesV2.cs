@@ -62,7 +62,7 @@ namespace Dakgg.UI.Editor.AddressablePacker
                 return retVal;
             }
 
-            // Internal Addressables function that populates m_AllBundleInputDefs with what all our bundles will look like
+            // Internal Addressables function that populates _allBundleInputDefs with what all our bundles will look like
             CalculateInputDefinitions(settings);
 
             // Early return if we found no bundles to build

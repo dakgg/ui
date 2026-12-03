@@ -3,7 +3,7 @@ using Dakgg.UI;
 
 namespace ViewTest
 {
-    /// <summary>Root page, auto-opened by ViewRootCanvas.m_RootViewName. IViewRoot -> CloseAll never pops it.</summary>
+    /// <summary>Root page, auto-opened by ViewRootCanvas._rootViewName. IViewRoot -> CloseAll never pops it.</summary>
     public class HomeView : TestPage, IViewRoot
     {
         protected override string Title => "Home (IViewRoot)";

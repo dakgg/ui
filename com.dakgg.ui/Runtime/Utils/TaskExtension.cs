@@ -62,21 +62,21 @@ namespace Dakgg.UI
         }
 
         private class TaskHelper : MonoBehaviour {}
-        private static TaskHelper s_Helper;
+        private static TaskHelper _helper;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void InitializeInRuntime()
         {
-            s_Helper = new GameObject("_TaskHelper").AddComponent<TaskHelper>();
-            Object.DontDestroyOnLoad(s_Helper.gameObject);
+            _helper = new GameObject("_TaskHelper").AddComponent<TaskHelper>();
+            Object.DontDestroyOnLoad(_helper.gameObject);
         }
 
         public static Task ToTask(this Coroutine coroutine)
         {
             var tcs = new TaskCompletionSource<bool>();
-            s_Helper.StartCoroutine(_CoWaitForDone());
+            _helper.StartCoroutine(CoWaitForDone());
             return tcs.Task;
 
-            IEnumerator _CoWaitForDone()
+            IEnumerator CoWaitForDone()
             {
                 yield return coroutine;
                 tcs.SetResult(true);
@@ -85,9 +85,9 @@ namespace Dakgg.UI
 
         public static Coroutine ToCoroutine(this Task task)
         {
-            return s_Helper.StartCoroutine(_CoWaitForDone());
+            return _helper.StartCoroutine(CoWaitForDone());
 
-            IEnumerator _CoWaitForDone()
+            IEnumerator CoWaitForDone()
             {
                 while(!task.IsCompleted) yield return null;
                 if(task.IsCanceled) Debug.LogException(new System.OperationCanceledException("Task has been cancelled"));

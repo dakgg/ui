@@ -15,12 +15,12 @@ namespace Dakgg.UI
         public float LoopOffsetRatio = 0f;
 
         public List<AnimationClip> EditingClips;
-        float m_SampleBeforeStart = 0f;
-        AnimationClip m_ClipBeforeStart = null;
+        float _sampleBeforeStart = 0f;
+        AnimationClip _clipBeforeStart = null;
 
-        bool m_IsRealtime = true;
-        bool m_Started = false;
-        int m_Version;
+        bool _isRealtime = true;
+        bool _started = false;
+        int _version;
 
         private void Start()
         {
@@ -29,10 +29,10 @@ namespace Dakgg.UI
 
         private void Initialize()
         {
-            m_Started = true;
+            _started = true;
             if (!Application.isPlaying) return;
 
-            if(m_ClipBeforeStart != null) SampleProgress(m_ClipBeforeStart, m_SampleBeforeStart);
+            if(_clipBeforeStart != null) SampleProgress(_clipBeforeStart, _sampleBeforeStart);
         
             if (AutoPlay)
             {
@@ -68,8 +68,8 @@ namespace Dakgg.UI
 
         private void OnEnable()
         {
-            if (!Application.isPlaying || !m_Started) return;
-            if (m_Started) SampleProgress(0);
+            if (!Application.isPlaying || !_started) return;
+            if (_started) SampleProgress(0);
             if (!AutoPlay) return;
 
             // AutoPlayOnlyVisible relies on OnViewVisible, which does not fire again when a cached view is
@@ -91,20 +91,20 @@ namespace Dakgg.UI
         {
             if(clip == null) return;
 
-            if(m_Started)
+            if(_started)
             {
                 clip.SampleAnimation(gameObject, Mathf.Lerp(progress, 0, clip.length));
             }
             else
             {
-                m_ClipBeforeStart = clip;
-                m_SampleBeforeStart = progress;
+                _clipBeforeStart = clip;
+                _sampleBeforeStart = progress;
             }
         }
 
         public Coroutine ShowAnimation(bool isRealtime = true)
         {
-            return StartCoroutine(CoShowAnimation(AnimationToPlay, ++m_Version, isRealtime));
+            return StartCoroutine(CoShowAnimation(AnimationToPlay, ++_version, isRealtime));
         }
 
         /// <summary>
@@ -112,7 +112,7 @@ namespace Dakgg.UI
         /// </summary>
         public Coroutine ShowAnimation(AnimationClip clip, bool isRealtime = true)
         {
-            return StartCoroutine(CoShowAnimation(clip, ++m_Version, isRealtime));
+            return StartCoroutine(CoShowAnimation(clip, ++_version, isRealtime));
         }
 
         IEnumerator CoShowAnimation(AnimationClip clip, int version, bool isRealtime)
@@ -122,7 +122,7 @@ namespace Dakgg.UI
             clip.SampleAnimation(gameObject, 0);
             var events = clip.events;
             yield return new WaitForSecondsRealtime(DelayOnFirstFrame);
-            if(version != m_Version) yield break;
+            if(version != _version) yield break;
         
             var startTime = isRealtime ? Time.realtimeSinceStartup : 0;
 
@@ -144,14 +144,14 @@ namespace Dakgg.UI
                         }
 
                         yield return null;
-                        if(version != m_Version) yield break;
+                        if(version != _version) yield break;
                     }
                 case WrapMode.PingPong:
                     while (true)
                     {
                         clip.SampleAnimation(gameObject, isRealtime ? Time.realtimeSinceStartup - startTime : startTime += Time.deltaTime);
                         yield return null;
-                        if(version != m_Version) yield break;
+                        if(version != _version) yield break;
                     }
                 default:
 
@@ -179,22 +179,22 @@ namespace Dakgg.UI
                         }
 
                         yield return null;
-                        if(version != m_Version) yield break;
+                        if(version != _version) yield break;
                     }
                     clip.SampleAnimation(gameObject, clip.length);
                     break;
             }
         }
 
-        private static List<MonoBehaviour> s_EventListCache = new(5);
-        private static object[] s_InvokeParameter = new object[1];
+        private static List<MonoBehaviour> _eventListCache = new(5);
+        private static object[] _invokeParameter = new object[1];
     
         void CallEvent(AnimationEvent animEvent)
         {
-            gameObject.GetComponents(s_EventListCache);
-            for(int i = 0; i < s_EventListCache.Count; i++)
+            gameObject.GetComponents(_eventListCache);
+            for(int i = 0; i < _eventListCache.Count; i++)
             {
-                var current = s_EventListCache[i];
+                var current = _eventListCache[i];
                 var method = current.GetType().GetMethod(animEvent.functionName, BindingFlags.Instance | BindingFlags.Public);
                 if(method == null) continue;
                 var parameters = method.GetParameters();
@@ -209,34 +209,34 @@ namespace Dakgg.UI
                 var firstParam = parameters[0];
                 if (firstParam.ParameterType == typeof(string))
                 {
-                    s_InvokeParameter[0] = animEvent.stringParameter;
-                    method.Invoke(current, s_InvokeParameter);
+                    _invokeParameter[0] = animEvent.stringParameter;
+                    method.Invoke(current, _invokeParameter);
                     break;
                 }
             
                 if(firstParam.ParameterType == typeof(int))
                 {
-                    s_InvokeParameter[0] = animEvent.intParameter;
-                    method.Invoke(current, s_InvokeParameter);
+                    _invokeParameter[0] = animEvent.intParameter;
+                    method.Invoke(current, _invokeParameter);
                     break;
                 }
             
                 if(firstParam.ParameterType == typeof(float))
                 {
-                    s_InvokeParameter[0] = animEvent.floatParameter;
-                    method.Invoke(current, s_InvokeParameter);
+                    _invokeParameter[0] = animEvent.floatParameter;
+                    method.Invoke(current, _invokeParameter);
                     break;
                 }
             
                 if(typeof(Object).IsAssignableFrom(firstParam.ParameterType))
                 {
-                    s_InvokeParameter[0] = animEvent.objectReferenceParameter;
-                    method.Invoke(current, s_InvokeParameter);
+                    _invokeParameter[0] = animEvent.objectReferenceParameter;
+                    method.Invoke(current, _invokeParameter);
                     break;
                 }
             }
         
-            s_EventListCache.Clear();
+            _eventListCache.Clear();
         }
 
         void IViewVisibleListener.OnViewVisible(bool visibleState)
@@ -244,7 +244,7 @@ namespace Dakgg.UI
             if (visibleState) ShowAnimation();
             else
             {
-                m_Version++;
+                _version++;
             }
         }
 

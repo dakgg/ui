@@ -9,10 +9,10 @@ namespace Dakgg.UI
         public readonly int MinSortOrder;
         public readonly int MaxSortOrder;
 
-        readonly List<ViewRequestBase> m_ActiveViews = new();
-        readonly List<IViewLayerListener> m_Listeners = new();
+        readonly List<ViewRequestBase> _activeViews = new();
+        readonly List<IViewLayerListener> _listeners = new();
 
-        readonly int m_ViewGap = 10;
+        readonly int _viewGap = 10;
         public ViewLayer(IViewLayerListener listener, int minOrder, int maxOrder)
         {
             AddListener(listener);
@@ -22,19 +22,19 @@ namespace Dakgg.UI
 
         public void AddListener(IViewLayerListener listener)
         {
-            if (!m_Listeners.Contains(listener)) m_Listeners.Add(listener);
+            if (!_listeners.Contains(listener)) _listeners.Add(listener);
         }
 
         public bool TryGetTopView(out ViewBase view)
         {
-            if (m_ActiveViews.Count == 0)
+            if (_activeViews.Count == 0)
             {
                 view = default;
                 return false;
             }
             else
             {
-                view = m_ActiveViews[^1].View;
+                view = _activeViews[^1].View;
                 return true;
             }
         }
@@ -45,42 +45,42 @@ namespace Dakgg.UI
 
             if (TryGetTopView(out var topView) && topView.CanvasOrderInternal >= MaxSortOrder) throw new Exception("Max sorting layer exceeded");
 
-            if (m_ActiveViews.Contains(viewRequest)) throw new Exception("views is already pushed");
+            if (_activeViews.Contains(viewRequest)) throw new Exception("views is already pushed");
 
             //set order
-            viewRequest.View.CanvasOrderInternal = topView == null ? MinSortOrder : topView.CanvasOrderInternal + m_ViewGap;
-            m_ActiveViews.Add(viewRequest);
+            viewRequest.View.CanvasOrderInternal = topView == null ? MinSortOrder : topView.CanvasOrderInternal + _viewGap;
+            _activeViews.Add(viewRequest);
             viewRequest.View.SetAddOrRemoveInternal(true);
             viewRequest.View.SetViewActiveInternal(true);
-            m_Listeners.ForEach(listener => listener.OnViewAdded(viewRequest.View));
+            _listeners.ForEach(listener => listener.OnViewAdded(viewRequest.View));
         }
 
         internal void PopInternal(ViewRequestBase viewRequest)
         {
             if (viewRequest == null) throw new NullReferenceException();
             
-            var removeIndex = m_ActiveViews.IndexOf(viewRequest);
+            var removeIndex = _activeViews.IndexOf(viewRequest);
             if (removeIndex < 0) throw new Exception("view not found");
 
             //remove first
-            m_ActiveViews.RemoveAt(removeIndex);
+            _activeViews.RemoveAt(removeIndex);
 
             //re-align order
-            for (var i = removeIndex; i < m_ActiveViews.Count; i++)
+            for (var i = removeIndex; i < _activeViews.Count; i++)
             {
-                m_ActiveViews[i].View.CanvasOrderInternal -= m_ViewGap;
+                _activeViews[i].View.CanvasOrderInternal -= _viewGap;
             }
             
-            m_Listeners.ForEach(listener => listener.OnViewRemoved(viewRequest.View));
+            _listeners.ForEach(listener => listener.OnViewRemoved(viewRequest.View));
             viewRequest.View.SetAddOrRemoveInternal(false);
             viewRequest.View.SetViewActiveInternal(false);
         }
 
         public void Refresh(ref bool childVisible, ref ViewBase focusedView)
         {
-            for (int i = m_ActiveViews.Count - 1; i >= 0; i--)
+            for (int i = _activeViews.Count - 1; i >= 0; i--)
             {
-                var current = m_ActiveViews[i].View;
+                var current = _activeViews[i].View;
                 current.SetCanvasVisibleInternal(childVisible);
                 if (childVisible) childVisible = !current.GetViewProperty().HideBehindViews;
                 if (focusedView == null) focusedView = current;
@@ -91,10 +91,10 @@ namespace Dakgg.UI
 
         public void CloseAll()
         {
-            while (m_ActiveViews.Count > 0)
+            while (_activeViews.Count > 0)
             {
-                if(m_ActiveViews[^1].View is IViewRoot) return;
-                m_ActiveViews[^1].View.Complete();
+                if(_activeViews[^1].View is IViewRoot) return;
+                _activeViews[^1].View.Complete();
             }
         }
     }

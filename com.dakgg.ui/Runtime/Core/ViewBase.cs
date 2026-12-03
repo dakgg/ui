@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 namespace Dakgg.UI
 {
@@ -31,16 +32,16 @@ namespace Dakgg.UI
 
         public virtual ViewPropertyParams GetViewProperty() => default;
         
-        private int m_LockCount = 0;
-        private bool m_InputAllowedByManager = false;
-        private bool m_InitialFocusCalled = false;
+        private int _lockCount = 0;
+        private bool _inputAllowedByManager = false;
+        private bool _initialFocusCalled = false;
         
         public bool IsViewActive { get; private set; } = false;
         public bool IsViewFocused { get; private set; } = false;
-        public bool InputLocked => m_LockCount > 0 || !m_InputAllowedByManager;
-        private Canvas m_Canvas;
-        private CanvasGroup m_CanvasGroup;
-        internal int CanvasOrderInternal { get => m_Canvas.sortingOrder; set => m_Canvas.sortingOrder = value; }
+        public bool InputLocked => _lockCount > 0 || !_inputAllowedByManager;
+        private Canvas _canvas;
+        private CanvasGroup _canvasGroup;
+        internal int CanvasOrderInternal { get => _canvas.sortingOrder; set => _canvas.sortingOrder = value; }
         public ViewRequestBase CurrentRequestBase { get; internal set; }
 
 
@@ -61,7 +62,7 @@ namespace Dakgg.UI
         //back button control
         internal void SetBackButtonInternal()
         {
-            if (m_CanvasGroup.blocksRaycasts)
+            if (_canvasGroup.blocksRaycasts)
             {
                 if (this is IViewBackButtonListener listener)
                 {
@@ -80,10 +81,10 @@ namespace Dakgg.UI
             IsViewFocused = focus;
             if (focus)
             {
-                if (!m_InitialFocusCalled && this is IViewInitialFocusListener initialListener)
+                if (!_initialFocusCalled && this is IViewInitialFocusListener initialListener)
                 {
                     initialListener.OnViewInitialFocus();
-                    m_InitialFocusCalled = true;
+                    _initialFocusCalled = true;
                 }
                 if (this is IViewFocusListener listener) listener.OnViewFocus(true);
             }
@@ -95,15 +96,15 @@ namespace Dakgg.UI
 
         internal void SetInputAllowedInternal(bool allow)
         {
-            m_InputAllowedByManager = allow;
-            var allowed = m_LockCount <= 0 && m_InputAllowedByManager;
-            m_CanvasGroup.blocksRaycasts = allowed;
+            _inputAllowedByManager = allow;
+            var allowed = _lockCount <= 0 && _inputAllowedByManager;
+            _canvasGroup.blocksRaycasts = allowed;
         }
 
         //visiblity control, used when active but background
         internal void SetCanvasVisibleInternal(bool visible)
         {
-            m_Canvas.enabled = visible;
+            _canvas.enabled = visible;
         }
 
         //active control, used when added/removed
@@ -121,80 +122,81 @@ namespace Dakgg.UI
         private void ValidateComponents()
         {
             //init canvas
-            m_Canvas = GetComponent<Canvas>();
-            if (m_Canvas == null) m_Canvas = gameObject.AddComponent<Canvas>();
-            m_Canvas.overrideSorting = true;
+            _canvas = GetComponent<Canvas>();
+            if (_canvas == null) _canvas = gameObject.AddComponent<Canvas>();
+            _canvas.overrideSorting = true;
 
             //init raycaster
             var raycaster = GetComponent<GraphicRaycaster>();
             if (raycaster == null) gameObject.AddComponent<GraphicRaycaster>();
 
             //init canvasgroup
-            m_CanvasGroup = GetComponent<CanvasGroup>();
-            if (m_CanvasGroup == null) m_CanvasGroup = gameObject.AddComponent<CanvasGroup>();
-            m_CanvasGroup.ignoreParentGroups = true;
+            _canvasGroup = GetComponent<CanvasGroup>();
+            if (_canvasGroup == null) _canvasGroup = gameObject.AddComponent<CanvasGroup>();
+            _canvasGroup.ignoreParentGroups = true;
         }
 
         public void SetInputEnable(bool enable)
         {
-            m_LockCount += enable ? -1 : 1;
-            m_CanvasGroup.blocksRaycasts = m_LockCount <= 0 && m_InputAllowedByManager;
+            _lockCount += enable ? -1 : 1;
+            _canvasGroup.blocksRaycasts = _lockCount <= 0 && _inputAllowedByManager;
         }
 
         public void EscapeUI(bool escape = true)
         {
-            if (m_CanvasGroup) m_CanvasGroup.alpha = escape ? 0 : 1;
+            if (_canvasGroup) _canvasGroup.alpha = escape ? 0 : 1;
         }
 
         
         [DisallowMultipleComponent]
-        [DefaultExecutionOrder(ExecutionOrder.FASTEST)]
+        [DefaultExecutionOrder(ExecutionOrder.Fastest)]
         public class ViewEventCaller : MonoBehaviour
         {   
-            ViewBase m_TargetView;
-            string m_ViewName;
-            AsyncOperationHandle m_Handle;
-            bool m_IsApplicationQuitting;
+            ViewBase _targetView;
+            string _viewName;
+            AsyncOperationHandle _handle;
+            bool _isApplicationQuitting;
             
             public void Setup(string viewName, ViewBase viewBase, AsyncOperationHandle handle)
             {
-                m_ViewName = viewName;
-                m_TargetView = viewBase;
-                m_Handle = handle;
+                _viewName = viewName;
+                _targetView = viewBase;
+                _handle = handle;
                 
                 viewBase.ValidateComponents();
 
                 //when loaded by scene. we don't rebuild entire ui. so disable canvas first
                 //will be enabled later in Add
-                ViewManager.TrackView(viewName, m_TargetView);
+                ViewManager.TrackView(viewName, _targetView);
 
                 //register updater listener if needed
-                if (m_TargetView is IViewUpdateListener updatelistener) UIVisiblity.RegisterUpdate(updatelistener, gameObject);
+                if (_targetView is IViewUpdateListener updatelistener) UIVisiblity.RegisterUpdate(updatelistener, gameObject);
 
                 //register visible listener if needed
-                if (m_TargetView is IViewVisibleListener visibleListener) UIVisiblity.RegisterVisible(visibleListener, gameObject);
+                if (_targetView is IViewVisibleListener visibleListener) UIVisiblity.RegisterVisible(visibleListener, gameObject);
                 
-                m_TargetView.SetViewActiveInternal(false);
+                _targetView.SetViewActiveInternal(false);
             }
 
             private void OnApplicationQuit()
             {
-                m_IsApplicationQuitting = true;
+                _isApplicationQuitting = true;
             }
 
             private void OnDestroy()
             {
                 //skip when is quitting
-                if (m_IsApplicationQuitting) return;
-                ViewManager.UntrackView(m_ViewName);
-                Addressables.Release(m_Handle);
+                if (_isApplicationQuitting) return;
+                ViewManager.UntrackView(_viewName);
+                Addressables.Release(_handle);
             }
         }
     }
 
     public class ModalView : ViewBase
     {
-        [SerializeField] AnimationSet m_OpenAnimationSet;
+        [FormerlySerializedAs("m_OpenAnimationSet")]
+        [SerializeField] AnimationSet _openAnimationSet;
 
         public override ViewPropertyParams GetViewProperty()
         {
@@ -208,17 +210,17 @@ namespace Dakgg.UI
 
         public Coroutine CoPlayModalAnimationSet(bool isOpenAni = true)
         {
-            if (m_OpenAnimationSet == null) return null;
-            if (isOpenAni) return StartCoroutine(m_OpenAnimationSet.CoPlayAnimation(isOpenAni));
+            if (_openAnimationSet == null) return null;
+            if (isOpenAni) return StartCoroutine(_openAnimationSet.CoPlayAnimation(isOpenAni));
             return StartCoroutine(CoPlayCloseModalAni());
         }
 
         IEnumerator CoPlayCloseModalAni()
         {
-            if (m_OpenAnimationSet == null) yield break;
+            if (_openAnimationSet == null) yield break;
             var view = ViewManager.CurrentView;
             view.SetInputEnable(false);
-            yield return m_OpenAnimationSet.CoPlayAnimation(false);
+            yield return _openAnimationSet.CoPlayAnimation(false);
             view.SetInputEnable(true);
         }
     }

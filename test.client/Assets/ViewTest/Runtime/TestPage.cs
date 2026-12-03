@@ -12,14 +12,14 @@ namespace ViewTest
         protected abstract string Title { get; }
         protected virtual Color Background => new Color(0.12f, 0.14f, 0.2f, 1f);
         protected RectTransform Content { get; private set; }
-        Text m_Info;
+        Text _info;
 
         protected virtual void Awake()
         {
             ViewTestUI.Fullscreen(transform, Background);
             Content = ViewTestUI.VerticalPanel(transform, Title, new Color(0, 0, 0, 0.35f), new Vector2(700, 100), new Vector2(0.5f, 0.5f));
-            m_Info = ViewTestUI.Label(Content, "Info", "", 18, TextAnchor.MiddleLeft);
-            m_Info.gameObject.AddComponent<LayoutElement>().preferredHeight = 70;
+            _info = ViewTestUI.Label(Content, "Info", "", 18, TextAnchor.MiddleLeft);
+            _info.gameObject.AddComponent<LayoutElement>().preferredHeight = 70;
             ViewTestActions.BuildMenu(Content);
             BuildExtra(Content);
         }
@@ -33,8 +33,8 @@ namespace ViewTest
         public virtual void OnViewUpdate()
         {
             UpdateCount++;
-            if (m_Info == null) return;
-            m_Info.text = $"sortingOrder={GetComponent<Canvas>().sortingOrder}  focused={IsViewFocused}  inputLocked={InputLocked}\n" +
+            if (_info == null) return;
+            _info.text = $"sortingOrder={GetComponent<Canvas>().sortingOrder}  focused={IsViewFocused}  inputLocked={InputLocked}\n" +
                           $"updates while visible={UpdateCount}";
         }
     }

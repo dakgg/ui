@@ -81,9 +81,9 @@ namespace ViewTest.Editor
             if (comp is CameraTestPageView)
             {
                 var so = new SerializedObject(comp);
-                var prop = so.FindProperty("m_CameraPrefab");
+                var prop = so.FindProperty("_cameraPrefab");
                 if (prop != null) { prop.objectReferenceValue = cameraPrefab; so.ApplyModifiedPropertiesWithoutUndo(); }
-                else Debug.LogWarning("[ViewTest] m_CameraPrefab not serialized; assign the camera prefab manually.");
+                else Debug.LogWarning("[ViewTest] _cameraPrefab not serialized; assign the camera prefab manually.");
             }
             if (comp is AnimatedPage) SetupUIAnimation(go, comp, legacy: comp is PageAView);
             PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{viewType.Name}.prefab");
@@ -103,7 +103,7 @@ namespace ViewTest.Editor
             anim.AutoPlayOnlyVisible = true;
 
             var so = new SerializedObject(page);
-            so.FindProperty("m_FoldClip").objectReferenceValue = fold;
+            so.FindProperty("_foldClip").objectReferenceValue = fold;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -161,7 +161,7 @@ namespace ViewTest.Editor
 
             var rootCanvas = new GameObject("ViewRootCanvasOpener", typeof(ViewRootCanvas));
             var so = new SerializedObject(rootCanvas.GetComponent<ViewRootCanvas>());
-            so.FindProperty("m_RootViewName").stringValue = nameof(HomeView);
+            so.FindProperty("_rootViewName").stringValue = nameof(HomeView);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             new GameObject("ViewTestBootstrap", typeof(ViewTestBootstrap));

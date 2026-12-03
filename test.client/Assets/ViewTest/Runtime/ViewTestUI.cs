@@ -7,8 +7,8 @@ namespace ViewTest
     /// <summary>Tiny code-only uGUI factory so test prefabs/overlays need no art assets.</summary>
     public static class ViewTestUI
     {
-        static Font s_Font;
-        public static Font Font => s_Font != null ? s_Font : (s_Font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        static Font _font;
+        public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         public static RectTransform Panel(Transform parent, string name, Color color, Vector2 size, Vector2 anchor)
         {

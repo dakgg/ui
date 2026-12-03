@@ -5,6 +5,7 @@ using System.Diagnostics.Tracing;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 namespace Dakgg.UI
 {
@@ -37,76 +38,87 @@ namespace Dakgg.UI
     [DisallowMultipleComponent]
     public abstract class ReuseScroller<TData, TCell> : ReuseScrollerBase where TCell : ReuseCell<TData>
     {
-        static Vector3[] s_Corners = new Vector3[4];
+        static Vector3[] _corners = new Vector3[4];
 
-        [SerializeField] Direction m_ScrollDirection;
-        [SerializeField] StartPoint m_StartPoint;
-        [SerializeField] TCell m_CellTemplate;
-        [SerializeField] int m_PositionDeltaIndex = 0;
-        [SerializeField] Vector2 m_DefaultCellSize = new Vector2(200.0f, 200.0f);
-        [SerializeField, Range(1, 12)] protected int m_CellCountPerLine = 4;
-        [SerializeField] Vector2 m_Spacing = new Vector2(20.0f, 20.0f);
-        [SerializeField] protected RectOffset m_ContentPadding;
-        [SerializeField] bool m_SortTransform;
-        [SerializeField] bool m_ResizeElement;
+        [FormerlySerializedAs("m_ScrollDirection")]
+        [SerializeField] Direction _scrollDirection;
+        [FormerlySerializedAs("m_StartPoint")]
+        [SerializeField] StartPoint _startPoint;
+        [FormerlySerializedAs("m_CellTemplate")]
+        [SerializeField] TCell _cellTemplate;
+        [FormerlySerializedAs("m_PositionDeltaIndex")]
+        [SerializeField] int _positionDeltaIndex = 0;
+        [FormerlySerializedAs("m_DefaultCellSize")]
+        [SerializeField] Vector2 _defaultCellSize = new Vector2(200.0f, 200.0f);
+        [FormerlySerializedAs("m_CellCountPerLine")]
+        [SerializeField, Range(1, 12)] protected int _cellCountPerLine = 4;
+        [FormerlySerializedAs("m_Spacing")]
+        [SerializeField] Vector2 _spacing = new Vector2(20.0f, 20.0f);
+        [FormerlySerializedAs("m_ContentPadding")]
+        [SerializeField] protected RectOffset _contentPadding;
+        [FormerlySerializedAs("m_SortTransform")]
+        [SerializeField] bool _sortTransform;
+        [FormerlySerializedAs("m_ResizeElement")]
+        [SerializeField] bool _resizeElement;
+        [FormerlySerializedAs("m_CenterAlign")]
         [SerializeField, Tooltip("Center each line on the cross axis (e.g. horizontally for a vertical scroller) when it is smaller than the viewport.")]
-        bool m_CenterAlign;
+        bool _centerAlign;
 
-        RectTransform m_ContentRectTransform;
-        public RectTransform ContentRectTransform => m_ContentRectTransform;
-        public override StartPoint StartPoint => m_StartPoint;
-        public override Direction Direction => m_ScrollDirection;
-        public override Vector2 DefaultCellSize => m_DefaultCellSize;
-        public override Vector2 Spacing => m_Spacing;
-        public override RectOffset ContentPadding => m_ContentPadding;
+        RectTransform _contentRectTransform;
+        public RectTransform ContentRectTransform => _contentRectTransform;
+        public override StartPoint StartPoint => _startPoint;
+        public override Direction Direction => _scrollDirection;
+        public override Vector2 DefaultCellSize => _defaultCellSize;
+        public override Vector2 Spacing => _spacing;
+        public override RectOffset ContentPadding => _contentPadding;
 
         public bool CenterAlign
         {
-            get => m_CenterAlign;
+            get => _centerAlign;
             set
             {
-                if (m_CenterAlign == value) return;
-                m_CenterAlign = value;
-                if (m_HasInit) UpdateCells();
+                if (_centerAlign == value) return;
+                _centerAlign = value;
+                if (_hasInit) UpdateCells();
             }
         }
 
-        protected RectTransform m_RectTransform;
-        ScrollRect m_ScrollRect;
-        Vector2 m_ScrollPosition;
-        Vector2 m_ViewportSize;
-        protected LinkedList<TCell> m_Cells = new LinkedList<TCell>();
-        bool m_HasInit;
-        bool m_ScrollReverse;
-        Coroutine m_SmoothScrollCoroutine;
+        protected RectTransform _rectTransform;
+        ScrollRect _scrollRect;
+        Vector2 _scrollPosition;
+        Vector2 _viewportSize;
+        protected LinkedList<TCell> _cells = new LinkedList<TCell>();
+        bool _hasInit;
+        bool _scrollReverse;
+        Coroutine _smoothScrollCoroutine;
 
-        List<TData> m_CellData = new List<TData>();
+        List<TData> _cellData = new List<TData>();
         public List<TData> CellData
         {
-            get => m_CellData;
+            get => _cellData;
             set
             {
-                m_CellData = value;
-                if (m_HasInit)
+                _cellData = value;
+                if (_hasInit)
                     ReloadData(false);
             }
         }
 
-        public override ScrollRect ScrollRect => m_ScrollRect;
+        public override ScrollRect ScrollRect => _scrollRect;
 
         public RectOffset ContnetPadding
         {
-            get => m_ContentPadding;
-            set => m_ContentPadding = value;
+            get => _contentPadding;
+            set => _contentPadding = value;
         }
 
         protected virtual bool IsSelected(TData cellData) => false;
 
-        public int GetCellCountPerLine() => m_CellCountPerLine;
+        public int GetCellCountPerLine() => _cellCountPerLine;
 
         public void RefreshSortedList(List<TData> sortedList, bool isReset = false, bool keepPosition = false)
         {
-            m_CellData = sortedList;
+            _cellData = sortedList;
             ReloadData(isReset, keepPosition);
         }
 
@@ -114,41 +126,41 @@ namespace Dakgg.UI
 
         void CalculateReverse()
         {
-            if (m_ScrollDirection == Direction.Horizontal)
-                m_ScrollReverse = m_StartPoint != StartPoint.TopLeft && m_StartPoint != StartPoint.BottomLeft;
+            if (_scrollDirection == Direction.Horizontal)
+                _scrollReverse = _startPoint != StartPoint.TopLeft && _startPoint != StartPoint.BottomLeft;
             else
-                m_ScrollReverse = m_StartPoint != StartPoint.TopLeft && m_StartPoint != StartPoint.TopRight;
+                _scrollReverse = _startPoint != StartPoint.TopLeft && _startPoint != StartPoint.TopRight;
         }
 
         protected override void Awake()
         {
             base.Awake();
 
-            if (m_CellTemplate != null && m_CellTemplate.gameObject.activeSelf && m_CellTemplate.gameObject.scene.IsValid())
-                m_CellTemplate.gameObject.SetActive(false);
+            if (_cellTemplate != null && _cellTemplate.gameObject.activeSelf && _cellTemplate.gameObject.scene.IsValid())
+                _cellTemplate.gameObject.SetActive(false);
 
-            m_ScrollRect = GetComponent<ScrollRect>();
-            m_RectTransform = GetComponent<RectTransform>();
+            _scrollRect = GetComponent<ScrollRect>();
+            _rectTransform = GetComponent<RectTransform>();
             CalculateReverse();
-            m_ContentRectTransform = m_ScrollRect.content;
-            SetAncher(m_StartPoint, m_ContentRectTransform);
+            _contentRectTransform = _scrollRect.content;
+            SetAncher(_startPoint, _contentRectTransform);
 
-            m_ContentRectTransform.anchoredPosition = Vector2.zero;
-            m_ContentRectTransform.sizeDelta = Vector2.zero;
-            m_ScrollRect.normalizedPosition = m_ContentRectTransform.anchorMin;
-            m_ScrollRect.onValueChanged.AddListener(OnScrolled);
+            _contentRectTransform.anchoredPosition = Vector2.zero;
+            _contentRectTransform.sizeDelta = Vector2.zero;
+            _scrollRect.normalizedPosition = _contentRectTransform.anchorMin;
+            _scrollRect.onValueChanged.AddListener(OnScrolled);
 
-            m_HasInit = true;
+            _hasInit = true;
 
-            if (m_CellData.Count > 0) ReloadData(true);
+            if (_cellData.Count > 0) ReloadData(true);
         }
 
         protected sealed override void RefreshLayoutInternal()
         {
-            m_ContentRectTransform.anchoredPosition = Vector2.zero;
-            m_ContentRectTransform.sizeDelta = Vector2.zero;
-            m_ScrollRect.normalizedPosition = m_ContentRectTransform.anchorMin;
-            if (m_CellData.Count > 0) ReloadData(true);
+            _contentRectTransform.anchoredPosition = Vector2.zero;
+            _contentRectTransform.sizeDelta = Vector2.zero;
+            _scrollRect.normalizedPosition = _contentRectTransform.anchorMin;
+            if (_cellData.Count > 0) ReloadData(true);
         }
 
         private static void SetAncher(StartPoint point, RectTransform rect)
@@ -180,105 +192,105 @@ namespace Dakgg.UI
         {
             base.OnValidate();
 
-            if (m_CellTemplate != null && m_ResizeElement)
+            if (_cellTemplate != null && _resizeElement)
             {
-                m_ResizeElement = false;
-                var rect = m_CellTemplate.GetComponent<RectTransform>();
+                _resizeElement = false;
+                var rect = _cellTemplate.GetComponent<RectTransform>();
                 var viewPort = GetComponent<ScrollRect>().viewport;
-                if (m_ScrollDirection == Direction.Horizontal)
+                if (_scrollDirection == Direction.Horizontal)
                 {
-                    var contentSize = viewPort.rect.height - m_ContentPadding.vertical - (m_CellCountPerLine - 1) * m_Spacing.y;
-                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentSize / m_CellCountPerLine);
-                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, m_DefaultCellSize.x);
+                    var contentSize = viewPort.rect.height - _contentPadding.vertical - (_cellCountPerLine - 1) * _spacing.y;
+                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentSize / _cellCountPerLine);
+                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, _defaultCellSize.x);
                 }
                 else
                 {
-                    var contentSize = viewPort.rect.width - m_ContentPadding.horizontal - (m_CellCountPerLine - 1) * m_Spacing.x;
-                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, contentSize / (float)m_CellCountPerLine);
-                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, m_DefaultCellSize.y);
+                    var contentSize = viewPort.rect.width - _contentPadding.horizontal - (_cellCountPerLine - 1) * _spacing.x;
+                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, contentSize / (float)_cellCountPerLine);
+                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, _defaultCellSize.y);
                 }
 
-                m_DefaultCellSize = new Vector2(rect.rect.width, rect.rect.height);
+                _defaultCellSize = new Vector2(rect.rect.width, rect.rect.height);
 
-                SetAncher(m_StartPoint, rect);
-                SetNodePosition(m_CellTemplate.GetComponent<TCell>(), 0);
+                SetAncher(_startPoint, rect);
+                SetNodePosition(_cellTemplate.GetComponent<TCell>(), 0);
             }
         }
 #endif
 
         private void OnScrolled(Vector2 pos)
         {
-            ReuseCells(m_ScrollPosition - m_ScrollRect.content.anchoredPosition);
+            ReuseCells(_scrollPosition - _scrollRect.content.anchoredPosition);
             FillCells();
-            m_ScrollPosition = m_ScrollRect.content.anchoredPosition;
+            _scrollPosition = _scrollRect.content.anchoredPosition;
             OnScrollUpdate();
         }
 
         protected virtual void OnScrollUpdate() { }
 
-        public void SetCellSize(Vector2 size) => m_DefaultCellSize = size;
+        public void SetCellSize(Vector2 size) => _defaultCellSize = size;
 
         public void ReloadData(bool isReset = false, bool keepPosition = false)
         {
-            if (!m_HasInit) return;
+            if (!_hasInit) return;
 
             CalculateReverse();
 
             CalculateScrollSize();
 
-            if (!keepPosition) m_ScrollRect.normalizedPosition = m_ScrollRect.content.anchorMin;
+            if (!keepPosition) _scrollRect.normalizedPosition = _scrollRect.content.anchorMin;
 
             if (isReset)
             {
-                foreach (var cell in m_Cells)
+                foreach (var cell in _cells)
                 {
                     Destroy(cell.gameObject);
                 }
-                m_Cells.Clear();
-                m_ScrollRect.onValueChanged.Invoke(m_ScrollRect.normalizedPosition);
+                _cells.Clear();
+                _scrollRect.onValueChanged.Invoke(_scrollRect.normalizedPosition);
             }
             else
             {
                 UpdateCells();
-                ReuseCells(m_ScrollPosition);
+                ReuseCells(_scrollPosition);
                 FillCells();
-                m_ScrollPosition = m_ScrollRect.content.anchoredPosition;
+                _scrollPosition = _scrollRect.content.anchoredPosition;
             }
         }
 
         protected virtual void CalculateScrollSize()
         {
-            Vector2 sizeDelta = m_ScrollRect.content.sizeDelta;
+            Vector2 sizeDelta = _scrollRect.content.sizeDelta;
 
-            var dataCount = CellData.Count + m_PositionDeltaIndex;
-            var lineCount = Mathf.Ceil((float)dataCount / m_CellCountPerLine);
+            var dataCount = CellData.Count + _positionDeltaIndex;
+            var lineCount = Mathf.Ceil((float)dataCount / _cellCountPerLine);
 
-            if (m_ScrollDirection == Direction.Vertical)
+            if (_scrollDirection == Direction.Vertical)
             {
-                var lineSize = m_CellCountPerLine * m_DefaultCellSize.x + (m_CellCountPerLine > 1 ? (m_CellCountPerLine - 1) * m_Spacing.x : 0) + m_ContentPadding.horizontal;
-                var contentSize = lineCount * m_DefaultCellSize.y + (lineCount > 1 ? (lineCount - 1) * m_Spacing.y : 0) + m_ContentPadding.vertical;
+                var lineSize = _cellCountPerLine * _defaultCellSize.x + (_cellCountPerLine > 1 ? (_cellCountPerLine - 1) * _spacing.x : 0) + _contentPadding.horizontal;
+                var contentSize = lineCount * _defaultCellSize.y + (lineCount > 1 ? (lineCount - 1) * _spacing.y : 0) + _contentPadding.vertical;
 
-                sizeDelta.x = m_CenterAlign ? Mathf.Max(lineSize, ViewportCrossLength) : lineSize;
+                sizeDelta.x = _centerAlign ? Mathf.Max(lineSize, ViewportCrossLength) : lineSize;
                 sizeDelta.y = contentSize;
             }
             else
             {
-                var lineSize = m_CellCountPerLine * m_DefaultCellSize.y + (m_CellCountPerLine > 1 ? (m_CellCountPerLine - 1) * m_Spacing.y : 0) + m_ContentPadding.vertical;
-                var contentSize = lineCount * m_DefaultCellSize.x + (lineCount > 1 ? (lineCount - 1) * m_Spacing.x : 0) + m_ContentPadding.horizontal;
+                var lineSize = _cellCountPerLine * _defaultCellSize.y + (_cellCountPerLine > 1 ? (_cellCountPerLine - 1) * _spacing.y : 0) + _contentPadding.vertical;
+                var contentSize = lineCount * _defaultCellSize.x + (lineCount > 1 ? (lineCount - 1) * _spacing.x : 0) + _contentPadding.horizontal;
 
                 sizeDelta.x = contentSize;
-                sizeDelta.y = m_CenterAlign ? Mathf.Max(lineSize, ViewportCrossLength) : lineSize;
+                sizeDelta.y = _centerAlign ? Mathf.Max(lineSize, ViewportCrossLength) : lineSize;
             }
 
-            m_ScrollRect.content.sizeDelta = sizeDelta;
+            _scrollRect.content.sizeDelta = sizeDelta;
         }
 
         protected virtual void CreateCell(int index)
         {
-            var cell = Instantiate(m_CellTemplate).GetComponent<TCell>();
+            var cell = Instantiate(_cellTemplate).GetComponent<TCell>();
             cell.SetParentScroller(this);
-            cell.SetAnchors(m_ScrollRect.content.anchorMin, m_ScrollRect.content.anchorMax);
-            cell.transform.SetParent(m_ScrollRect.content.transform, false);
+            cell.SetAnchors(_scrollRect.content.anchorMin, _scrollRect.content.anchorMax);
+            cell.transform.SetParent(_scrollRect.content.transform, false);
 
             OnCellCreated(cell);
             // ReSharper disable once SuspiciousTypeConversion.Global
@@ -288,8 +300,8 @@ namespace Dakgg.UI
             UpdateCell(cell, index);
             SetNodePosition(cell, cell.PositionIndex);
 
-            if (m_SortTransform) cell.transform.SetAsFirstSibling();
-            m_Cells.AddLast(cell);
+            if (_sortTransform) cell.transform.SetAsFirstSibling();
+            _cells.AddLast(cell);
         }
 
         protected virtual void OnCellCreated(TCell cell)
@@ -300,15 +312,15 @@ namespace Dakgg.UI
         void UpdateCell(TCell cell, int index)
         {
             cell.PositionIndex = index;
-            cell.DataIndex = cell.PositionIndex - m_PositionDeltaIndex;
-            if (cell.PositionIndex >= m_PositionDeltaIndex && cell.PositionIndex < m_CellData.Count + m_PositionDeltaIndex)
+            cell.DataIndex = cell.PositionIndex - _positionDeltaIndex;
+            if (cell.PositionIndex >= _positionDeltaIndex && cell.PositionIndex < _cellData.Count + _positionDeltaIndex)
             {
-                cell.Width = m_DefaultCellSize.x;
-                cell.Height = m_DefaultCellSize.y;
+                cell.Width = _defaultCellSize.x;
+                cell.Height = _defaultCellSize.y;
                 cell.gameObject.SetActive(true);
                 cell.StopLongPress();
-                cell.UpdateContent(m_CellData[cell.DataIndex]);
-                cell.OnSelectionUpdate(IsSelected(m_CellData[cell.DataIndex]));
+                cell.UpdateContent(_cellData[cell.DataIndex]);
+                cell.OnSelectionUpdate(IsSelected(_cellData[cell.DataIndex]));
             }
             else
             {
@@ -318,10 +330,10 @@ namespace Dakgg.UI
 
         void UpdateCellsContent(bool content, bool selection)
         {
-            if (m_Cells.Count == 0) return;
+            if (_cells.Count == 0) return;
             if (!content && !selection) return; //quick exit
 
-            LinkedListNode<TCell> node = m_Cells.First;
+            LinkedListNode<TCell> node = _cells.First;
 
             UpdateCellContent(node.Value, content, selection);
             node = node.Next;
@@ -336,17 +348,17 @@ namespace Dakgg.UI
         {
             if (!cell.gameObject.activeSelf) return;
             //we're currently tracking
-            if (content) cell.GetComponent<TCell>().UpdateContent(m_CellData[cell.DataIndex]);
-            if (selection) cell.OnSelectionUpdate(IsSelected(m_CellData[cell.DataIndex]));
+            if (content) cell.GetComponent<TCell>().UpdateContent(_cellData[cell.DataIndex]);
+            if (selection) cell.OnSelectionUpdate(IsSelected(_cellData[cell.DataIndex]));
         }
 
         public void UpdateCells()
         {
-            if (m_Cells.Count == 0) return;
+            if (_cells.Count == 0) return;
 
             CalculateScrollSize();
 
-            LinkedListNode<TCell> node = m_Cells.First;
+            LinkedListNode<TCell> node = _cells.First;
             UpdateCell(node.Value, node.Value.PositionIndex);
             SetNodePosition(node.Value, node.Value.PositionIndex);
             node = node.Next;
@@ -361,64 +373,64 @@ namespace Dakgg.UI
         void FillCells()
         {
             //optimization for reduce initial loading time(do not build cells at awake)
-            if (m_CellData.Count == 0) return;
+            if (_cellData.Count == 0) return;
 
-            if (m_Cells.Count == 0)
+            if (_cells.Count == 0)
             {
-                for (int i = 0; i < m_CellCountPerLine; i++)
+                for (int i = 0; i < _cellCountPerLine; i++)
                     CreateCell(i);
             }
 
-            var space = m_ScrollDirection == Direction.Horizontal ? m_Spacing.x : m_Spacing.y;
+            var space = _scrollDirection == Direction.Horizontal ? _spacing.x : _spacing.y;
             while (CellsTailEdge + space <= ActiveTailEdge)
             {
-                for (int i = 0; i < m_CellCountPerLine; i++)
-                    CreateCell(m_Cells.Last.Value.PositionIndex + 1);
+                for (int i = 0; i < _cellCountPerLine; i++)
+                    CreateCell(_cells.Last.Value.PositionIndex + 1);
             }
         }
 
         protected virtual void ReuseCells(Vector2 scrollDelta)
         {
-            if (m_Cells.Count == 0) return;
+            if (_cells.Count == 0) return;
 
-            if (m_ScrollReverse) scrollDelta *= -1;
+            if (_scrollReverse) scrollDelta *= -1;
 
             //resue cells by comparing current edge to visible edge.
             //if current edge is small than visible edge, create or move cell to there.
-            if (m_ScrollDirection == Direction.Vertical)
+            if (_scrollDirection == Direction.Vertical)
             {
                 if (scrollDelta.y > 0)
                 {
-                    while (CellsTailEdge - m_DefaultCellSize.y >= ActiveTailEdge)
+                    while (CellsTailEdge - _defaultCellSize.y >= ActiveTailEdge)
                     {
-                        for (int i = 0; i < m_CellCountPerLine; i++)
+                        for (int i = 0; i < _cellCountPerLine; i++)
                             MoveCellLastToFirst();
                     }
                 }
                 else if (scrollDelta.y < 0)
                 {
-                    while (CellsHeadEdge + m_DefaultCellSize.y <= ActiveHeadEdge)
+                    while (CellsHeadEdge + _defaultCellSize.y <= ActiveHeadEdge)
                     {
-                        for (int i = 0; i < m_CellCountPerLine; i++)
+                        for (int i = 0; i < _cellCountPerLine; i++)
                             MoveCellFirstToLast();
                     }
                 }
             }
-            else if (m_ScrollDirection == Direction.Horizontal)
+            else if (_scrollDirection == Direction.Horizontal)
             {
                 if (scrollDelta.x > 0)
                 {
-                    while (CellsHeadEdge + m_DefaultCellSize.x <= ActiveHeadEdge)
+                    while (CellsHeadEdge + _defaultCellSize.x <= ActiveHeadEdge)
                     {
-                        for (int i = 0; i < m_CellCountPerLine; i++)
+                        for (int i = 0; i < _cellCountPerLine; i++)
                             MoveCellFirstToLast();
                     }
                 }
                 else if (scrollDelta.x < 0)
                 {
-                    while (CellsTailEdge - m_DefaultCellSize.x >= ActiveTailEdge)
+                    while (CellsTailEdge - _defaultCellSize.x >= ActiveTailEdge)
                     {
-                        for (int i = 0; i < m_CellCountPerLine; i++)
+                        for (int i = 0; i < _cellCountPerLine; i++)
                             MoveCellLastToFirst();
                     }
                 }
@@ -427,28 +439,28 @@ namespace Dakgg.UI
 
         protected virtual void MoveCellFirstToLast()
         {
-            if (m_Cells.Count == 0) return;
-            TCell firstCell = m_Cells.First.Value;
-            TCell lastCell = m_Cells.Last.Value;
+            if (_cells.Count == 0) return;
+            TCell firstCell = _cells.First.Value;
+            TCell lastCell = _cells.Last.Value;
             UpdateCell(firstCell, lastCell.PositionIndex + 1);
             SetNodePosition(firstCell, firstCell.PositionIndex);
 
-            m_Cells.RemoveFirst();
-            if (m_SortTransform) firstCell.transform.SetAsFirstSibling();
-            m_Cells.AddLast(firstCell);
+            _cells.RemoveFirst();
+            if (_sortTransform) firstCell.transform.SetAsFirstSibling();
+            _cells.AddLast(firstCell);
         }
 
         protected virtual void MoveCellLastToFirst()
         {
-            if (m_Cells.Count == 0) return;
-            TCell lastCell = m_Cells.Last.Value;
-            TCell firstCell = m_Cells.First.Value;
+            if (_cells.Count == 0) return;
+            TCell lastCell = _cells.Last.Value;
+            TCell firstCell = _cells.First.Value;
             UpdateCell(lastCell, firstCell.PositionIndex - 1);
             SetNodePosition(lastCell, lastCell.PositionIndex);
 
-            m_Cells.RemoveLast();
-            if (m_SortTransform) lastCell.transform.SetAsLastSibling();
-            m_Cells.AddFirst(lastCell);
+            _cells.RemoveLast();
+            if (_sortTransform) lastCell.transform.SetAsLastSibling();
+            _cells.AddFirst(lastCell);
         }
 
         //visible head edge by viewport in contents rect local position
@@ -457,26 +469,26 @@ namespace Dakgg.UI
             get
             {
                 float edge = 0;
-                if (m_ScrollDirection == Direction.Vertical)
+                if (_scrollDirection == Direction.Vertical)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        edge += m_ScrollRect.content.rect.height - (m_ScrollRect.content.anchoredPosition.y + m_ScrollRect.content.rect.height * (1 - m_ScrollRect.content.pivot.y));
+                        edge += _scrollRect.content.rect.height - (_scrollRect.content.anchoredPosition.y + _scrollRect.content.rect.height * (1 - _scrollRect.content.pivot.y));
                     }
                     else
                     {
-                        edge += (m_ScrollRect.content.anchoredPosition.y + m_ScrollRect.content.rect.height * (1 - m_ScrollRect.content.pivot.y));
+                        edge += (_scrollRect.content.anchoredPosition.y + _scrollRect.content.rect.height * (1 - _scrollRect.content.pivot.y));
                     }
                 }
-                else if (m_ScrollDirection == Direction.Horizontal)
+                else if (_scrollDirection == Direction.Horizontal)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        edge += m_ScrollRect.content.rect.width + (m_ScrollRect.content.anchoredPosition.x - m_ScrollRect.content.rect.width * m_ScrollRect.content.pivot.x);
+                        edge += _scrollRect.content.rect.width + (_scrollRect.content.anchoredPosition.x - _scrollRect.content.rect.width * _scrollRect.content.pivot.x);
                     }
                     else
                     {
-                        edge += -(m_ScrollRect.content.anchoredPosition.x - m_ScrollRect.content.rect.width * m_ScrollRect.content.pivot.x);
+                        edge += -(_scrollRect.content.anchoredPosition.x - _scrollRect.content.rect.width * _scrollRect.content.pivot.x);
                     }
                 }
                 return edge;
@@ -489,26 +501,26 @@ namespace Dakgg.UI
             get
             {
                 float edge = 0;
-                if (m_ScrollDirection == Direction.Vertical)
+                if (_scrollDirection == Direction.Vertical)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        edge += m_ScrollRect.content.rect.height - (m_ScrollRect.content.anchoredPosition.y + m_ScrollRect.content.rect.height * (1 - m_ScrollRect.content.pivot.y)) + m_RectTransform.rect.height;
+                        edge += _scrollRect.content.rect.height - (_scrollRect.content.anchoredPosition.y + _scrollRect.content.rect.height * (1 - _scrollRect.content.pivot.y)) + _rectTransform.rect.height;
                     }
                     else
                     {
-                        edge += (m_ScrollRect.content.anchoredPosition.y + m_ScrollRect.content.rect.height * (1 - m_ScrollRect.content.pivot.y)) + m_RectTransform.rect.height;
+                        edge += (_scrollRect.content.anchoredPosition.y + _scrollRect.content.rect.height * (1 - _scrollRect.content.pivot.y)) + _rectTransform.rect.height;
                     }
                 }
-                else if (m_ScrollDirection == Direction.Horizontal)
+                else if (_scrollDirection == Direction.Horizontal)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        edge += m_ScrollRect.content.rect.width + (m_ScrollRect.content.anchoredPosition.x - m_ScrollRect.content.rect.width * m_ScrollRect.content.pivot.x) + m_RectTransform.rect.width;
+                        edge += _scrollRect.content.rect.width + (_scrollRect.content.anchoredPosition.x - _scrollRect.content.rect.width * _scrollRect.content.pivot.x) + _rectTransform.rect.width;
                     }
                     else
                     {
-                        edge += -(m_ScrollRect.content.anchoredPosition.x - m_ScrollRect.content.rect.width * m_ScrollRect.content.pivot.x) + m_RectTransform.rect.width;
+                        edge += -(_scrollRect.content.anchoredPosition.x - _scrollRect.content.rect.width * _scrollRect.content.pivot.x) + _rectTransform.rect.width;
                     }
                 }
                 return edge;
@@ -520,26 +532,26 @@ namespace Dakgg.UI
         {
             get
             {
-                if (m_ScrollDirection == Direction.Vertical)
+                if (_scrollDirection == Direction.Vertical)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        return m_Cells.Count > 0 ? m_Cells.First.Value.Bottom : m_ContentPadding.bottom;
+                        return _cells.Count > 0 ? _cells.First.Value.Bottom : _contentPadding.bottom;
                     }
                     else
                     {
-                        return m_Cells.Count > 0 ? -m_Cells.First.Value.Top : m_ContentPadding.top;
+                        return _cells.Count > 0 ? -_cells.First.Value.Top : _contentPadding.top;
                     }
                 }
-                else if (m_ScrollDirection == Direction.Horizontal)
+                else if (_scrollDirection == Direction.Horizontal)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        return m_Cells.Count > 0 ? -m_Cells.First.Value.Right : m_ContentPadding.right;
+                        return _cells.Count > 0 ? -_cells.First.Value.Right : _contentPadding.right;
                     }
                     else
                     {
-                        return m_Cells.Count > 0 ? m_Cells.First.Value.Left : m_ContentPadding.left;
+                        return _cells.Count > 0 ? _cells.First.Value.Left : _contentPadding.left;
                     }
                 }
                 return 0;
@@ -551,26 +563,26 @@ namespace Dakgg.UI
         {
             get
             {
-                if (m_ScrollDirection == Direction.Vertical)
+                if (_scrollDirection == Direction.Vertical)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        return m_Cells.Count > 0 ? m_Cells.Last.Value.Top : m_ContentPadding.top;
+                        return _cells.Count > 0 ? _cells.Last.Value.Top : _contentPadding.top;
                     }
                     else
                     {
-                        return m_Cells.Count > 0 ? -m_Cells.Last.Value.Bottom : m_ContentPadding.bottom;
+                        return _cells.Count > 0 ? -_cells.Last.Value.Bottom : _contentPadding.bottom;
                     }
                 }
-                else if (m_ScrollDirection == Direction.Horizontal)
+                else if (_scrollDirection == Direction.Horizontal)
                 {
-                    if (m_ScrollReverse)
+                    if (_scrollReverse)
                     {
-                        return m_Cells.Count > 0 ? -m_Cells.Last.Value.Left : m_ContentPadding.left;
+                        return _cells.Count > 0 ? -_cells.Last.Value.Left : _contentPadding.left;
                     }
                     else
                     {
-                        return m_Cells.Count > 0 ? m_Cells.Last.Value.Right : m_ContentPadding.right;
+                        return _cells.Count > 0 ? _cells.Last.Value.Right : _contentPadding.right;
                     }
                 }
                 return 0;
@@ -580,17 +592,17 @@ namespace Dakgg.UI
         protected virtual void OnDrawGizmosSelected()
         {
             var rect = GetComponent<ScrollRect>().viewport;
-            rect.GetLocalCorners(s_Corners);
+            rect.GetLocalCorners(_corners);
 
-            s_Corners[0] += transform.right * m_ContentPadding.left + transform.up * m_ContentPadding.bottom;
-            s_Corners[1] += transform.right * m_ContentPadding.left + transform.up * -m_ContentPadding.top;
-            s_Corners[2] += transform.right * -m_ContentPadding.right + transform.up * -m_ContentPadding.top;
-            s_Corners[3] += transform.right * -m_ContentPadding.right + transform.up * m_ContentPadding.bottom;
+            _corners[0] += transform.right * _contentPadding.left + transform.up * _contentPadding.bottom;
+            _corners[1] += transform.right * _contentPadding.left + transform.up * -_contentPadding.top;
+            _corners[2] += transform.right * -_contentPadding.right + transform.up * -_contentPadding.top;
+            _corners[3] += transform.right * -_contentPadding.right + transform.up * _contentPadding.bottom;
 
-            var one = rect.TransformPoint(s_Corners[0]);
-            var two = rect.TransformPoint(s_Corners[1]);
-            var three = rect.TransformPoint(s_Corners[2]);
-            var four = rect.TransformPoint(s_Corners[3]);
+            var one = rect.TransformPoint(_corners[0]);
+            var two = rect.TransformPoint(_corners[1]);
+            var three = rect.TransformPoint(_corners[2]);
+            var four = rect.TransformPoint(_corners[3]);
 
             Gizmos.color = Color.red;
             Gizmos.DrawLine(one, two);
@@ -602,28 +614,28 @@ namespace Dakgg.UI
         float ToScrollRectPosition(float position)
         {
             position = float.IsNaN(position) ? 0f : Mathf.Clamp01(position);
-            var reverse = m_ScrollDirection == Direction.Horizontal
-                ? m_StartPoint == StartPoint.TopRight || m_StartPoint == StartPoint.BottomRight
-                : m_StartPoint == StartPoint.TopLeft || m_StartPoint == StartPoint.TopRight;
+            var reverse = _scrollDirection == Direction.Horizontal
+                ? _startPoint == StartPoint.TopRight || _startPoint == StartPoint.BottomRight
+                : _startPoint == StartPoint.TopLeft || _startPoint == StartPoint.TopRight;
             return reverse ? 1f - position : position;
         }
 
-        float CurrentScrollRectPosition => m_ScrollDirection == Direction.Horizontal
-            ? m_ScrollRect.horizontalNormalizedPosition : m_ScrollRect.verticalNormalizedPosition;
+        float CurrentScrollRectPosition => _scrollDirection == Direction.Horizontal
+            ? _scrollRect.horizontalNormalizedPosition : _scrollRect.verticalNormalizedPosition;
 
         void SetScrollRectPosition(float position)
         {
-            if (m_ScrollDirection == Direction.Horizontal)
-                m_ScrollRect.horizontalNormalizedPosition = position;
+            if (_scrollDirection == Direction.Horizontal)
+                _scrollRect.horizontalNormalizedPosition = position;
             else
-                m_ScrollRect.verticalNormalizedPosition = position;
+                _scrollRect.verticalNormalizedPosition = position;
         }
 
         void StopSmoothScroll()
         {
-            if (m_SmoothScrollCoroutine == null) return;
-            StopCoroutine(m_SmoothScrollCoroutine);
-            m_SmoothScrollCoroutine = null;
+            if (_smoothScrollCoroutine == null) return;
+            StopCoroutine(_smoothScrollCoroutine);
+            _smoothScrollCoroutine = null;
         }
 
         public void SetNormalizedPosition(float normalizedPosition)
@@ -646,7 +658,7 @@ namespace Dakgg.UI
                 return;
             }
 
-            m_SmoothScrollCoroutine = StartCoroutine(SmoothScroll());
+            _smoothScrollCoroutine = StartCoroutine(SmoothScroll());
             IEnumerator SmoothScroll()
             {
                 var elapsed = 0f;
@@ -657,41 +669,41 @@ namespace Dakgg.UI
                     SetScrollRectPosition(Mathf.Lerp(initialPos, targetPos, Mathf.Clamp01(elapsed / duration)));
                 }
                 SetScrollRectPosition(targetPos);
-                m_SmoothScrollCoroutine = null;
+                _smoothScrollCoroutine = null;
             }
         }
 
-        float LeadingPadding => m_ScrollDirection == Direction.Horizontal
-            ? (m_StartPoint == StartPoint.TopLeft || m_StartPoint == StartPoint.BottomLeft
-                ? m_ContentPadding.left : m_ContentPadding.right)
-            : (m_StartPoint == StartPoint.TopLeft || m_StartPoint == StartPoint.TopRight
-                ? m_ContentPadding.top : m_ContentPadding.bottom);
+        float LeadingPadding => _scrollDirection == Direction.Horizontal
+            ? (_startPoint == StartPoint.TopLeft || _startPoint == StartPoint.BottomLeft
+                ? _contentPadding.left : _contentPadding.right)
+            : (_startPoint == StartPoint.TopLeft || _startPoint == StartPoint.TopRight
+                ? _contentPadding.top : _contentPadding.bottom);
 
-        float ViewportLength => m_ScrollDirection == Direction.Horizontal
-            ? m_ScrollRect.viewport.rect.width : m_ScrollRect.viewport.rect.height;
+        float ViewportLength => _scrollDirection == Direction.Horizontal
+            ? _scrollRect.viewport.rect.width : _scrollRect.viewport.rect.height;
 
-        float ContentLength => m_ScrollDirection == Direction.Horizontal
-            ? m_ContentRectTransform.rect.width : m_ContentRectTransform.rect.height;
+        float ContentLength => _scrollDirection == Direction.Horizontal
+            ? _contentRectTransform.rect.width : _contentRectTransform.rect.height;
 
         float LinePosition(int dataIndex)
         {
-            var lineIndex = Mathf.FloorToInt((float)(dataIndex + m_PositionDeltaIndex) / m_CellCountPerLine);
-            var stride = m_ScrollDirection == Direction.Horizontal
-                ? m_DefaultCellSize.x + m_Spacing.x : m_DefaultCellSize.y + m_Spacing.y;
+            var lineIndex = Mathf.FloorToInt((float)(dataIndex + _positionDeltaIndex) / _cellCountPerLine);
+            var stride = _scrollDirection == Direction.Horizontal
+                ? _defaultCellSize.x + _spacing.x : _defaultCellSize.y + _spacing.y;
             return LeadingPadding + lineIndex * stride;
         }
 
         public float GetNormalizedPosition(int dataIndex)
         {
             var scrollLength = ContentLength - ViewportLength;
-            if (scrollLength <= Mathf.Epsilon || m_CellData.Count == 0 || dataIndex < 0) return 0f;
-            if (dataIndex >= m_CellData.Count) return 1f;
-            var cellLength = m_ScrollDirection == Direction.Horizontal ? m_DefaultCellSize.x : m_DefaultCellSize.y;
+            if (scrollLength <= Mathf.Epsilon || _cellData.Count == 0 || dataIndex < 0) return 0f;
+            if (dataIndex >= _cellData.Count) return 1f;
+            var cellLength = _scrollDirection == Direction.Horizontal ? _defaultCellSize.x : _defaultCellSize.y;
             return Mathf.Clamp01((LinePosition(dataIndex) + cellLength * 0.5f - ViewportLength * 0.5f) / scrollLength);
         }
 
-        float ViewportCrossLength => m_ScrollRect.viewport != null
-            ? (m_ScrollDirection == Direction.Horizontal ? m_ScrollRect.viewport.rect.height : m_ScrollRect.viewport.rect.width)
+        float ViewportCrossLength => _scrollRect.viewport != null
+            ? (_scrollDirection == Direction.Horizontal ? _scrollRect.viewport.rect.height : _scrollRect.viewport.rect.width)
             : 0f;
 
         //extra offset on the cross axis (from the start edge) that centers a line within the viewport
@@ -699,12 +711,12 @@ namespace Dakgg.UI
         {
             get
             {
-                if (!m_CenterAlign) return 0f;
-                var horizontal = m_ScrollDirection == Direction.Horizontal;
-                var cell = horizontal ? m_DefaultCellSize.y : m_DefaultCellSize.x;
-                var space = horizontal ? m_Spacing.y : m_Spacing.x;
-                var padding = horizontal ? m_ContentPadding.vertical : m_ContentPadding.horizontal;
-                var inner = m_CellCountPerLine * cell + (m_CellCountPerLine - 1) * space;
+                if (!_centerAlign) return 0f;
+                var horizontal = _scrollDirection == Direction.Horizontal;
+                var cell = horizontal ? _defaultCellSize.y : _defaultCellSize.x;
+                var space = horizontal ? _spacing.y : _spacing.x;
+                var padding = horizontal ? _contentPadding.vertical : _contentPadding.horizontal;
+                var inner = _cellCountPerLine * cell + (_cellCountPerLine - 1) * space;
                 return Mathf.Max(0f, (ViewportCrossLength - padding - inner) * 0.5f);
             }
         }
@@ -712,64 +724,64 @@ namespace Dakgg.UI
         void SetNodePosition(TCell node, int positionIndex)
         {
             var crossOffset = CrossAxisOffset;
-            var lineIndex = Mathf.FloorToInt(positionIndex / m_CellCountPerLine);
-            var inLineIndex = positionIndex % m_CellCountPerLine;
-            switch (m_StartPoint)
+            var lineIndex = Mathf.FloorToInt(positionIndex / _cellCountPerLine);
+            var inLineIndex = positionIndex % _cellCountPerLine;
+            switch (_startPoint)
             {
                 case StartPoint.TopLeft:
-                    if (m_ScrollDirection == Direction.Horizontal)
+                    if (_scrollDirection == Direction.Horizontal)
                     {
-                        var xPoint = m_ContentPadding.left + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.top + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
-                        node.SetPosition(m_StartPoint, new Vector2(xPoint, -yPoint));
+                        var xPoint = _contentPadding.left + lineIndex * (_defaultCellSize.x + _spacing.x);
+                        var yPoint = _contentPadding.top + inLineIndex * (_defaultCellSize.y + _spacing.y) + crossOffset;
+                        node.SetPosition(_startPoint, new Vector2(xPoint, -yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.left + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
-                        var yPoint = m_ContentPadding.top + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
-                        node.SetPosition(m_StartPoint, new Vector2(xPoint, -yPoint));
+                        var xPoint = _contentPadding.left + inLineIndex * (_defaultCellSize.x + _spacing.x) + crossOffset;
+                        var yPoint = _contentPadding.top + lineIndex * (_defaultCellSize.y + _spacing.y);
+                        node.SetPosition(_startPoint, new Vector2(xPoint, -yPoint));
                     }
                     break;
                 case StartPoint.TopRight:
-                    if (m_ScrollDirection == Direction.Horizontal)
+                    if (_scrollDirection == Direction.Horizontal)
                     {
-                        var xPoint = m_ContentPadding.right + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.top + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
-                        node.SetPosition(m_StartPoint, new Vector2(-xPoint, -yPoint));
+                        var xPoint = _contentPadding.right + lineIndex * (_defaultCellSize.x + _spacing.x);
+                        var yPoint = _contentPadding.top + inLineIndex * (_defaultCellSize.y + _spacing.y) + crossOffset;
+                        node.SetPosition(_startPoint, new Vector2(-xPoint, -yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.right + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
-                        var yPoint = m_ContentPadding.top + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
-                        node.SetPosition(m_StartPoint, new Vector2(-xPoint, -yPoint));
+                        var xPoint = _contentPadding.right + inLineIndex * (_defaultCellSize.x + _spacing.x) + crossOffset;
+                        var yPoint = _contentPadding.top + lineIndex * (_defaultCellSize.y + _spacing.y);
+                        node.SetPosition(_startPoint, new Vector2(-xPoint, -yPoint));
                     }
                     break;
                 case StartPoint.BottomLeft:
-                    if (m_ScrollDirection == Direction.Horizontal)
+                    if (_scrollDirection == Direction.Horizontal)
                     {
-                        var xPoint = m_ContentPadding.left + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.bottom + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
-                        node.SetPosition(m_StartPoint, new Vector2(xPoint, yPoint));
+                        var xPoint = _contentPadding.left + lineIndex * (_defaultCellSize.x + _spacing.x);
+                        var yPoint = _contentPadding.bottom + inLineIndex * (_defaultCellSize.y + _spacing.y) + crossOffset;
+                        node.SetPosition(_startPoint, new Vector2(xPoint, yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.left + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
-                        var yPoint = m_ContentPadding.bottom + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
-                        node.SetPosition(m_StartPoint, new Vector2(xPoint, yPoint));
+                        var xPoint = _contentPadding.left + inLineIndex * (_defaultCellSize.x + _spacing.x) + crossOffset;
+                        var yPoint = _contentPadding.bottom + lineIndex * (_defaultCellSize.y + _spacing.y);
+                        node.SetPosition(_startPoint, new Vector2(xPoint, yPoint));
                     }
                     break;
                 case StartPoint.BottomRight:
-                    if (m_ScrollDirection == Direction.Horizontal)
+                    if (_scrollDirection == Direction.Horizontal)
                     {
-                        var xPoint = m_ContentPadding.right + lineIndex * (m_DefaultCellSize.x + m_Spacing.x);
-                        var yPoint = m_ContentPadding.bottom + inLineIndex * (m_DefaultCellSize.y + m_Spacing.y) + crossOffset;
-                        node.SetPosition(m_StartPoint, new Vector2(-xPoint, yPoint));
+                        var xPoint = _contentPadding.right + lineIndex * (_defaultCellSize.x + _spacing.x);
+                        var yPoint = _contentPadding.bottom + inLineIndex * (_defaultCellSize.y + _spacing.y) + crossOffset;
+                        node.SetPosition(_startPoint, new Vector2(-xPoint, yPoint));
                     }
                     else
                     {
-                        var xPoint = m_ContentPadding.right + inLineIndex * (m_DefaultCellSize.x + m_Spacing.x) + crossOffset;
-                        var yPoint = m_ContentPadding.bottom + lineIndex * (m_DefaultCellSize.y + m_Spacing.y);
-                        node.SetPosition(m_StartPoint, new Vector2(-xPoint, yPoint));
+                        var xPoint = _contentPadding.right + inLineIndex * (_defaultCellSize.x + _spacing.x) + crossOffset;
+                        var yPoint = _contentPadding.bottom + lineIndex * (_defaultCellSize.y + _spacing.y);
+                        node.SetPosition(_startPoint, new Vector2(-xPoint, yPoint));
                     }
                     break;
             }
@@ -777,16 +789,16 @@ namespace Dakgg.UI
 
         public void RefreshCell(int dataIndex)
         {
-            if (!m_HasInit) return;
+            if (!_hasInit) return;
             CalculateScrollSize();
             var scrollLength = ContentLength - ViewportLength;
-            var offset = m_CellData.Count == 0 ? 0f
-                : LinePosition(Mathf.Clamp(dataIndex, 0, m_CellData.Count - 1)) - LeadingPadding;
+            var offset = _cellData.Count == 0 ? 0f
+                : LinePosition(Mathf.Clamp(dataIndex, 0, _cellData.Count - 1)) - LeadingPadding;
             SetNormalizedPosition(scrollLength > Mathf.Epsilon ? offset / scrollLength : 0f);
             ReloadData(true, true);
         }
 
-        protected float GetContentWidth() => (m_ScrollRect.content.transform as RectTransform).rect.width;
+        protected float GetContentWidth() => (_scrollRect.content.transform as RectTransform).rect.width;
 
         protected float GetScrollRectWidth() => (transform as RectTransform).rect.width;
 
@@ -803,25 +815,27 @@ namespace Dakgg.UI
         IDragHandler,
         IEndDragHandler
     {
-        static Vector3[] s_CornerArray = new Vector3[4];
-        static readonly RectOffset s_EmptyOffset = new RectOffset();
+        static Vector3[] _cornerArray = new Vector3[4];
+        static readonly RectOffset _emptyOffset = new RectOffset();
 
         [HideInInspector] public int PositionIndex = -1;
         [HideInInspector] public int DataIndex = -1;
 
-        protected RectTransform m_RectTransform;
+        protected RectTransform _rectTransform;
 
-        Coroutine m_LongPressCoroutine;
-        bool m_LongClickTriggered;
-        [SerializeField] float m_LongPressTime = 1f;
-        protected ReuseScrollerBase m_ParentScroller;
+        Coroutine _longPressCoroutine;
+        bool _longClickTriggered;
+        [FormerlySerializedAs("m_LongPressTime")]
+        [FormerlySerializedAs("m_ParentScroller")]
+        [SerializeField] float _longPressTime = 1f;
+        protected ReuseScrollerBase _parentScroller;
 
 #if UNITY_EDITOR
         protected override void OnValidate()
         {
             base.OnValidate();
-            if (m_RectTransform == null)
-                m_RectTransform = GetComponent<RectTransform>();
+            if (_rectTransform == null)
+                _rectTransform = GetComponent<RectTransform>();
         }
 #endif
 
@@ -831,34 +845,34 @@ namespace Dakgg.UI
             GetRectTransform();
         }
 
-        public void SetParentScroller(ReuseScrollerBase scroller) => m_ParentScroller = scroller;
+        public void SetParentScroller(ReuseScrollerBase scroller) => _parentScroller = scroller;
 
         public virtual void UpdateContent(TData data) { }
 
         void GetRectTransform()
         {
-            if (m_RectTransform == null)
-                m_RectTransform = GetComponent<RectTransform>();
+            if (_rectTransform == null)
+                _rectTransform = GetComponent<RectTransform>();
         }
 
         public void SetAnchors(Vector2 min, Vector2 max)
         {
             GetRectTransform();
-            m_RectTransform.anchorMin = min;
-            m_RectTransform.anchorMax = max;
+            _rectTransform.anchorMin = min;
+            _rectTransform.anchorMax = max;
         }
 
         public float GetNormalizedVisiblePosition(bool includeSize, bool includePadding)
         {
             GetRectTransform();
-            var viewport = m_ParentScroller.ScrollRect.viewport;
-            var startPoint = m_ParentScroller.StartPoint;
-            var horizontal = m_ParentScroller.Direction == Direction.Horizontal;
+            var viewport = _parentScroller.ScrollRect.viewport;
+            var startPoint = _parentScroller.StartPoint;
+            var horizontal = _parentScroller.Direction == Direction.Horizontal;
             // Use the geometric center, independent of the cell's pivot.
-            var center = viewport.InverseTransformPoint(m_RectTransform.TransformPoint(m_RectTransform.rect.center));
+            var center = viewport.InverseTransformPoint(_rectTransform.TransformPoint(_rectTransform.rect.center));
             var rect = viewport.rect;
-            var padding = includePadding ? m_ParentScroller.ContentPadding : s_EmptyOffset;
-            var cellSize = includeSize ? m_ParentScroller.DefaultCellSize : Vector2.zero;
+            var padding = includePadding ? _parentScroller.ContentPadding : _emptyOffset;
+            var cellSize = includeSize ? _parentScroller.DefaultCellSize : Vector2.zero;
             float position;
             float available;
             if (horizontal)
@@ -880,80 +894,80 @@ namespace Dakgg.UI
 
         public void SetOffsetVertical(float top, float bottom)
         {
-            m_RectTransform.offsetMin = new Vector2(m_RectTransform.offsetMin.x, bottom);
-            m_RectTransform.offsetMax = new Vector2(m_RectTransform.offsetMax.x, -top);
+            _rectTransform.offsetMin = new Vector2(_rectTransform.offsetMin.x, bottom);
+            _rectTransform.offsetMax = new Vector2(_rectTransform.offsetMax.x, -top);
         }
 
         public void SetOffsetHorizontal(float left, float right)
         {
-            m_RectTransform.offsetMin = new Vector2(left, m_RectTransform.offsetMin.y);
-            m_RectTransform.offsetMax = new Vector2(-right, m_RectTransform.offsetMax.y);
+            _rectTransform.offsetMin = new Vector2(left, _rectTransform.offsetMin.y);
+            _rectTransform.offsetMax = new Vector2(-right, _rectTransform.offsetMax.y);
         }
 
         public virtual void OnSelectionUpdate(bool selected) { }
 
         public float Width
         {
-            get => m_RectTransform.sizeDelta.x;
+            get => _rectTransform.sizeDelta.x;
             set
             {
-                Vector2 sizeDelta = m_RectTransform.sizeDelta;
+                Vector2 sizeDelta = _rectTransform.sizeDelta;
                 sizeDelta.x = value;
-                m_RectTransform.sizeDelta = sizeDelta;
+                _rectTransform.sizeDelta = sizeDelta;
             }
         }
 
         public float Height
         {
-            get => m_RectTransform.sizeDelta.y;
+            get => _rectTransform.sizeDelta.y;
             set
             {
-                Vector2 sizeDelta = m_RectTransform.sizeDelta;
+                Vector2 sizeDelta = _rectTransform.sizeDelta;
                 sizeDelta.y = value;
-                m_RectTransform.sizeDelta = sizeDelta;
+                _rectTransform.sizeDelta = sizeDelta;
             }
         }
 
         public float Left
         {
-            get => m_RectTransform.anchoredPosition.x + GetCornerAtIndex(0).x;
+            get => _rectTransform.anchoredPosition.x + GetCornerAtIndex(0).x;
             set
             {
-                m_RectTransform.anchoredPosition = new Vector2(value - GetCornerAtIndex(0).x, 0);
+                _rectTransform.anchoredPosition = new Vector2(value - GetCornerAtIndex(0).x, 0);
             }
         }
 
         public float Top
         {
-            get => m_RectTransform.anchoredPosition.y + GetCornerAtIndex(1).y;
+            get => _rectTransform.anchoredPosition.y + GetCornerAtIndex(1).y;
             set
             {
-                m_RectTransform.anchoredPosition = new Vector2(0, value - GetCornerAtIndex(1).y);
+                _rectTransform.anchoredPosition = new Vector2(0, value - GetCornerAtIndex(1).y);
             }
         }
 
         public float Right
         {
-            get => m_RectTransform.anchoredPosition.x + GetCornerAtIndex(2).x;
+            get => _rectTransform.anchoredPosition.x + GetCornerAtIndex(2).x;
             set
             {
-                m_RectTransform.anchoredPosition = new Vector2(value - GetCornerAtIndex(2).x, 0);
+                _rectTransform.anchoredPosition = new Vector2(value - GetCornerAtIndex(2).x, 0);
             }
         }
 
         public float Bottom
         {
-            get => m_RectTransform.anchoredPosition.y + GetCornerAtIndex(3).y;
+            get => _rectTransform.anchoredPosition.y + GetCornerAtIndex(3).y;
             set
             {
-                m_RectTransform.anchoredPosition = new Vector2(0, value - GetCornerAtIndex(3).y);
+                _rectTransform.anchoredPosition = new Vector2(0, value - GetCornerAtIndex(3).y);
             }
         }
 
         Vector3 GetCornerAtIndex(int index)
         {
-            m_RectTransform.GetLocalCorners(s_CornerArray);
-            return s_CornerArray[index];
+            _rectTransform.GetLocalCorners(_cornerArray);
+            return _cornerArray[index];
         }
 
         public void SetPosition(StartPoint origin, Vector2 position)
@@ -961,59 +975,59 @@ namespace Dakgg.UI
             if (origin == StartPoint.BottomLeft || origin == StartPoint.BottomRight)
             {
                 if (origin == StartPoint.BottomLeft)
-                    m_RectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(0).x, position.y - GetCornerAtIndex(3).y);
+                    _rectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(0).x, position.y - GetCornerAtIndex(3).y);
                 else
-                    m_RectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(2).x, position.y - GetCornerAtIndex(3).y);
+                    _rectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(2).x, position.y - GetCornerAtIndex(3).y);
             }
             else
             {
                 if (origin == StartPoint.TopLeft)
-                    m_RectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(0).x, position.y - GetCornerAtIndex(1).y);
+                    _rectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(0).x, position.y - GetCornerAtIndex(1).y);
                 else
-                    m_RectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(2).x, position.y - GetCornerAtIndex(1).y);
+                    _rectTransform.anchoredPosition = new Vector2(position.x - GetCornerAtIndex(2).x, position.y - GetCornerAtIndex(1).y);
             }
         }
 
         public virtual void OnPointerClick(PointerEventData eventData)
         {
-            if (m_LongClickTriggered) return;
+            if (_longClickTriggered) return;
             if (this is ICellClickHandler handler) handler.OnClick(DataIndex);
-            if (m_ParentScroller is ICellClickHandler parentHandler) parentHandler.OnClick(DataIndex);
+            if (_parentScroller is ICellClickHandler parentHandler) parentHandler.OnClick(DataIndex);
             if (this is ICellAdditionalEvent addedEvent) addedEvent.AdditionalEvent?.Invoke();
         }
 
         public virtual void OnPointerDown(PointerEventData eventData)
         {
             StopLongPress();
-            m_LongPressCoroutine = StartCoroutine(_CheckLongPress());
+            _longPressCoroutine = StartCoroutine(CheckLongPress());
 
-            IEnumerator _CheckLongPress()
+            IEnumerator CheckLongPress()
             {
                 var time = Time.realtimeSinceStartup;
-                while (Time.realtimeSinceStartup - time < m_LongPressTime) yield return null;
-                m_LongClickTriggered = true;
+                while (Time.realtimeSinceStartup - time < _longPressTime) yield return null;
+                _longClickTriggered = true;
 
                 if (this is ICellLongPressHandler handler) handler.OnLongPress(DataIndex);
-                if (m_ParentScroller is ICellLongPressHandler parentHandler) parentHandler.OnLongPress(DataIndex);
+                if (_parentScroller is ICellLongPressHandler parentHandler) parentHandler.OnLongPress(DataIndex);
             }
         }
 
         public void StopLongPress()
         {
             EndLongPress();
-            m_LongClickTriggered = false;
+            _longClickTriggered = false;
         }
 
         void EndLongPress()
         {
-            if (m_LongPressCoroutine != null)
+            if (_longPressCoroutine != null)
             {
-                StopCoroutine(m_LongPressCoroutine);
-                m_LongPressCoroutine = null;
+                StopCoroutine(_longPressCoroutine);
+                _longPressCoroutine = null;
             }
 
             if (this is ICellLongPressEndHandler handler) handler.OnLongPressEnd();
-            if (m_ParentScroller is ICellLongPressEndHandler parentHandler) parentHandler.OnLongPressEnd();
+            if (_parentScroller is ICellLongPressEndHandler parentHandler) parentHandler.OnLongPressEnd();
         }
 
         public virtual void OnPointerUp(PointerEventData eventData) => EndLongPress();
@@ -1021,17 +1035,17 @@ namespace Dakgg.UI
         public virtual void OnBeginDrag(PointerEventData eventData)
         {
             StopLongPress();
-            if (m_ParentScroller != null) m_ParentScroller.ScrollRect.OnBeginDrag(eventData);
+            if (_parentScroller != null) _parentScroller.ScrollRect.OnBeginDrag(eventData);
         }
 
         public virtual void OnDrag(PointerEventData eventData)
         {
-            if (m_ParentScroller != null) m_ParentScroller.ScrollRect.OnDrag(eventData);
+            if (_parentScroller != null) _parentScroller.ScrollRect.OnDrag(eventData);
         }
 
         public virtual void OnEndDrag(PointerEventData eventData)
         {
-            if (m_ParentScroller != null) m_ParentScroller.ScrollRect.OnEndDrag(eventData);
+            if (_parentScroller != null) _parentScroller.ScrollRect.OnEndDrag(eventData);
         }
     }
 

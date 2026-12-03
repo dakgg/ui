@@ -1,5 +1,6 @@
 using UnityEngine;
 using Dakgg.UI;
+using UnityEngine.Serialization;
 
 namespace ViewTest
 {
@@ -10,11 +11,12 @@ namespace ViewTest
     /// </summary>
     public abstract class AnimatedPage : TestPage
     {
-        [SerializeField] AnimationClip m_FoldClip;
+        [FormerlySerializedAs("m_FoldClip")]
+        [SerializeField] AnimationClip _foldClip;
 
         protected override void BuildExtra(Transform content)
         {
-            ViewTestUI.Button(content, "Play Fold (ShowAnimation clip)", () => GetComponent<UIAnimation>().ShowAnimation(m_FoldClip));
+            ViewTestUI.Button(content, "Play Fold (ShowAnimation clip)", () => GetComponent<UIAnimation>().ShowAnimation(_foldClip));
             ViewTestUI.Button(content, "Lock input 2s (SetInputEnable)", () => StartCoroutine(ViewTestActions.LockInput(this, 2f)));
             base.BuildExtra(content);
         }
