@@ -296,7 +296,7 @@ namespace Dakgg.UI
         private AsyncOperationHandle<ViewBase> LoadViewAddressableInternal(string viewName)
         {
             var req = BundleUtility.LoadAsync<GameObject>(viewName);
-            return Addressables.ResourceManager.CreateChainOperation(req, _OnComplete);
+            return Addressables.ResourceManager.CreateChainOperation(req, OnComplete);
             static AsyncOperationHandle<ViewBase> OnComplete(AsyncOperationHandle<GameObject> handle)
             {
                 if (handle.Status != AsyncOperationStatus.Succeeded)

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-04
+
+### Fixed
+- Compile error in `ViewManager` (`_OnComplete` method group missed by the 0.6.0 rename).
+
 ## [0.6.0] - 2026-12-04
 
 ### Added
