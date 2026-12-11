@@ -166,12 +166,12 @@ namespace ViewTest.Tests
         {
             var s = Create(point, direction, perLine: perLine);
             yield return null;
-            var original = s.Cells.Select(c => c.GetInstanceID()).ToArray();
+            var original = s.Cells.Select(c => c).ToArray();
             s.SetNormalizedPosition(.5f);
             s.ScrollRect.onValueChanged.Invoke(s.ScrollRect.normalizedPosition);
             yield return null;
             Assert.That(s.Cells.Any(c => c.DataIndex > 40 && c.gameObject.activeSelf), "must reach middle data");
-            CollectionAssert.AreEquivalent(original, s.Cells.Select(c => c.GetInstanceID()).ToArray(), "reuse the same cell instances");
+            CollectionAssert.AreEquivalent(original, s.Cells.Select(c => c).ToArray(), "reuse the same cell instances");
             foreach (var cell in s.Cells.Where(c => c.gameObject.activeSelf)) Assert.That(cell.Value, Is.EqualTo(cell.DataIndex));
             s.SetNormalizedPosition(0);
             s.ScrollRect.onValueChanged.Invoke(s.ScrollRect.normalizedPosition);

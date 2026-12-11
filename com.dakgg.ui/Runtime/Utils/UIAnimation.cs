@@ -18,7 +18,6 @@ namespace Dakgg.UI
         float _sampleBeforeStart = 0f;
         AnimationClip _clipBeforeStart = null;
 
-        bool _isRealtime = true;
         bool _started = false;
         int _version;
 

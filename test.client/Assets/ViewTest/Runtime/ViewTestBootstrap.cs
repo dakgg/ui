@@ -13,7 +13,7 @@ namespace ViewTest
             ViewTestLog.Clear();
             EnsureEventSystem();
 
-            var manager = FindFirstObjectByType<ViewManager>();
+            var manager = FindAnyObjectByType<ViewManager>();
             manager.AddOperationListener(this);
 
             ViewManager.AddOrReplaceOverlay(new GameObject("TooltipOverlay").AddComponent<TooltipOverlay>());
@@ -23,7 +23,7 @@ namespace ViewTest
 
         public static void EnsureEventSystem()
         {
-            if (FindFirstObjectByType<EventSystem>() != null) return;
+            if (FindAnyObjectByType<EventSystem>() != null) return;
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
 

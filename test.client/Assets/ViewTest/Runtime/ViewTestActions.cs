@@ -44,13 +44,13 @@ namespace ViewTest
 
         public static void CloseAll()
         {
-            var manager = UnityEngine.Object.FindFirstObjectByType<ViewManager>();
+            var manager = UnityEngine.Object.FindAnyObjectByType<ViewManager>();
             if (manager != null) manager.CloseAll();
         }
 
         public static void ToggleEscapeControl()
         {
-            var manager = UnityEngine.Object.FindFirstObjectByType<ViewManager>();
+            var manager = UnityEngine.Object.FindAnyObjectByType<ViewManager>();
             if (manager == null) return;
             manager.EscapeControl = !manager.EscapeControl;
             ViewTestLog.Add($"EscapeControl(disabled) = {manager.EscapeControl}");

@@ -20,7 +20,7 @@ namespace ViewTest.Tests
         public IEnumerator SetUpViews()
         {
             ViewTestLog.Clear();
-            _manager = Object.FindFirstObjectByType<ViewManager>();
+            _manager = Object.FindAnyObjectByType<ViewManager>();
             if (_manager == null) _manager = new GameObject("ViewManager").AddComponent<ViewManager>();
             _manager.EscapeControl = false;
             yield return null;

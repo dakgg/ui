@@ -13,6 +13,7 @@ Thumbs.db
 .vscode/
 *.csproj
 *.sln
+*.slnx
 *.user
 
 # Local Unity editor settings and layout

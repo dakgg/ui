@@ -48,37 +48,37 @@ namespace Dakgg.UI.Editor.AddressablePacker
             if (CheckDupeResults == null)
                 CheckForDuplicateDependencies(settings);
 
-            Dictionary<GUID, List<AddressableAssetGroup>> implicitAssetsToGroup = GetImplicitAssetsToGroup(CheckDupeResults);
+            Dictionary<string, List<AddressableAssetGroup>> implicitAssetsToGroup = GetImplicitAssetsToGroup(CheckDupeResults);
 
-            var groupsToAssets = new Dictionary<List<AddressableAssetGroup>, List<GUID>>(new GroupComparator());
-            foreach (KeyValuePair<GUID, List<AddressableAssetGroup>> pair in implicitAssetsToGroup)
+            var groupsToAssets = new Dictionary<List<AddressableAssetGroup>, List<string>>(new GroupComparator());
+            foreach (KeyValuePair<string, List<AddressableAssetGroup>> pair in implicitAssetsToGroup)
             {
-                if (!groupsToAssets.TryGetValue(pair.Value, out List<GUID> assets))
+                if (!groupsToAssets.TryGetValue(pair.Value, out List<string> assets))
                 {
-                    assets = new List<GUID>();
+                    assets = new List<string>();
                     groupsToAssets.Add(pair.Value, assets);
                 }
 
                 groupsToAssets[pair.Value].Add(pair.Key);
             }
 
-            foreach (KeyValuePair<List<AddressableAssetGroup>, List<GUID>> pair in groupsToAssets)
+            foreach (KeyValuePair<List<AddressableAssetGroup>, List<string>> pair in groupsToAssets)
             {
                 var group = settings.CreateGroup("Duplicate Asset Isolation", false, false, false, null, typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
                 group.GetSchema<ContentUpdateGroupSchema>().StaticContent = true;
-                foreach (GUID asset in pair.Value)
-                    settings.CreateOrMoveEntry(asset.ToString(), group, false, false);
+                foreach (string asset in pair.Value)
+                    settings.CreateOrMoveEntry(asset, group, false, false);
             }
 
             settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, true, true);
         }
 
-        protected Dictionary<GUID, List<AddressableAssetGroup>> GetImplicitAssetsToGroup(IEnumerable<CheckDupeResult> checkDupeResults)
+        protected Dictionary<string, List<AddressableAssetGroup>> GetImplicitAssetsToGroup(IEnumerable<CheckDupeResult> checkDupeResults)
         {
-            var implicitAssetsToGroup = new Dictionary<GUID, List<AddressableAssetGroup>>();
+            var implicitAssetsToGroup = new Dictionary<string, List<AddressableAssetGroup>>();
             foreach (var checkDupeResult in checkDupeResults)
             {
-                GUID assetGuid = checkDupeResult.DuplicatedGroupGuid;
+                string assetGuid = checkDupeResult.DuplicatedGroupGuid.ToString();
                 if (!implicitAssetsToGroup.TryGetValue(assetGuid, out List<AddressableAssetGroup> groups))
                 {
                     groups = new List<AddressableAssetGroup>();

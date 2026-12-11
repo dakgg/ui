@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `CheckBundleDupeDependenciesMultiIsolatedGroups` compile error on Unity 6000.6 (`GUID` moved out of `UnityEditor`). Asset GUIDs are now keyed as `string`, so `GetImplicitAssetsToGroup` returns `Dictionary<string, List<AddressableAssetGroup>>`.
+
+### Removed
+- Unused `UIAnimation._isRealtime` field (CS0414 warning).
+
 ## [0.6.1] - 2026-12-04
 
 ### Fixed
