@@ -1,0 +1,33 @@
+name: UPM release
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "com.dakgg.ui/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upm-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/upm-release.sh
